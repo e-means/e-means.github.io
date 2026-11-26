@@ -210,14 +210,15 @@ the centroids are frozen and only the biases keep moving, to polish the balance 
 
 <h2 id="demo">Try it</h2>
 <p>The <a href="balanced-playground.html">Balanced e-means playground</a> runs the method in your browser, next to
-Lloyd's k-means, on 2-D shapes: blob grids, rings, checkerboards, moons, a spiral. Each panel shows the cells, the
+Lloyd's k-means, on 2-D shapes: blob grids, checkerboards, moons, a spiral. Each panel shows the cells, the
 cluster sizes and the loss along training. On every shape in the menu, Balanced e-means ends both more balanced and
 with a lower loss than Lloyd on most seeds: Lloyd often parks two centroids on one blob and leaves another blob
 shared, and forcing equal sizes pulls the centroids out of that trap.</p>
 <figure>
-  <a href="balanced-playground.html"><img src="assets/balanced/playground_preview.jpg" alt="The Balanced e-means playground on four rings"></a>
-  <figcaption>The playground on four rings, 16 clusters. Lloyd (left) puts 6 centroids on one ring and only 3 on two
-  others; Balanced e-means (middle) puts 4 on each. Loss 16% lower, imbalance 1.000 against 1.080.
+  <a href="balanced-playground.html"><img src="assets/balanced/playground_preview.jpg" alt="The Balanced e-means playground on a fine checkerboard"></a>
+  <figcaption>The playground on a fine checkerboard of 32 cells, 32 clusters. Balanced e-means (middle) gives every
+  cell its own centroid; Lloyd (left) does not. Loss 32% lower, imbalance 1.018 against 1.143, and the largest
+  cluster is 1.19 times the mean size against 1.86 for Lloyd.
   <a href="balanced-playground.html">Open the playground &rarr;</a></figcaption>
 </figure>
 
