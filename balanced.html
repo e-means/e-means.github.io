@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balanced e-means: clusters of equal size - Blog</title>
+<meta name="description" content="Balanced e-means: equal-size clusters with one learned bias per cluster, at the speed of e-means.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>/*! JavaScript on this page: MIT License, Copyright (c) Meta Platforms, Inc. and affiliates. See https://github.com/e-means/e-means.github.io/blob/main/LICENSE */</script>
+<style>
+  html{scrollbar-gutter:stable;}
+  .em-header{border-bottom:1px solid #e2e4e8; background:#fbfbfa; line-height:1.5;}
+  .em-header-inner{max-width:1400px; margin:0 auto; padding:10px 32px; display:grid;
+    grid-template-columns:1fr auto 1fr; align-items:center; gap:12px 36px;}
+  .em-left{justify-self:start; display:flex; align-items:baseline; flex-wrap:wrap; gap:8px 28px;}
+  .em-name{font-family:"IBM Plex Sans",-apple-system,"Segoe UI",sans-serif; font-weight:600; font-size:17px;
+    color:#1b1f23; text-decoration:none;}
+  .em-nav{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace; font-size:13px; display:flex; gap:20px;}
+  /* menu items never break inside; if the menu is wider than its column, its last items move to a second row */
+  .em-nav{flex-wrap:wrap; row-gap:6px;}
+  .em-nav > a, .em-nav > details > summary{white-space:nowrap;}
+  .em-nav a{color:#616b74; text-decoration:none; padding-bottom:2px; border-bottom:1px solid transparent;}
+  .em-nav a:hover, .em-nav a.active{color:#1b1f23; border-bottom-color:#1d3557;}
+  .em-paper{position:relative; display:inline-block;}
+  .em-paper summary{list-style:none; cursor:pointer; color:#616b74; padding-bottom:2px;
+    border-bottom:1px solid transparent;}
+  .em-paper summary::-webkit-details-marker{display:none;}
+  .em-paper summary:hover, .em-paper[open] summary{color:#1b1f23; border-bottom-color:#1d3557;}
+  .em-paper-pop{position:absolute; left:0; top:calc(100% + 10px); z-index:20; width:min(680px, 92vw);
+    background:#fff; border:1px solid #e2e4e8; border-radius:8px; padding:14px 16px;
+    box-shadow:0 6px 24px rgba(0,0,0,0.08); font-family:"IBM Plex Sans",-apple-system,sans-serif;}
+  .em-paper-arxiv{font-size:13px; color:#616b74; margin-bottom:10px;}
+  .em-cite{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace; font-size:12px;
+    background:#f6f6f7; border:1px solid #e2e4e8; border-radius:6px; padding:10px 12px; margin:0 0 10px;
+    white-space:pre-wrap; overflow-x:auto; color:#1b1f23;}
+  .em-copy{font-size:12px; padding:5px 12px;}
+  .em-nav .em-paper-pop a.em-arxiv-link{color:#1f77b4; text-decoration:underline; text-underline-offset:2px; border-bottom:0;}
+  .em-arxiv-btn{margin-left:8px;}
+  .em-paper-pop .em-copy{font-family:inherit;}
+  @media (max-width:420px){.em-paper-pop .em-cite{font-size:11px;}}
+  .em-copy{font-family:inherit; border-radius:6px; border:1px solid #1f77b4; background:#fff; color:#1f77b4; cursor:pointer;}
+  .em-copy:hover{opacity:0.9;}
+  .em-mark{justify-self:center; display:block; line-height:0; background:#fff;
+    border:none; transition:box-shadow 0.15s;}
+  .em-mark:hover{box-shadow:0 2px 10px rgba(0,0,0,0.12);}
+  .em-mark img{display:block; height:66px; width:auto;}
+  .em-mark{position:relative; cursor:zoom-in;}
+  .em-mark::after{content:"Click to zoom"; position:absolute; left:50%; top:calc(100% + 6px); transform:translateX(-50%); font:12px/1.4 "IBM Plex Sans",-apple-system,sans-serif; color:#fff; background:rgba(27,31,35,0.88); padding:3px 9px; border-radius:4px; white-space:nowrap; opacity:0; pointer-events:none; transition:opacity 0.15s; z-index:30;}
+  .em-mark:hover::after, .em-mark:focus-visible::after{opacity:1;}
+  .em-zoom{position:fixed; inset:0; z-index:1000; display:none; flex-direction:column; align-items:center; justify-content:center; gap:16px; margin:0; padding:24px; background:rgba(251,251,250,0.97); cursor:zoom-out;}
+  .em-zoom.open{display:flex;}
+  .em-zoom img{max-width:min(1600px, 94vw); max-height:78vh; width:auto; height:auto; background:#fff; border:none; box-shadow:0 6px 30px rgba(0,0,0,0.12);}
+  .em-zoom figcaption{font-size:1.05em; color:#55555a;}
+  @media (max-width:1180px){
+    .em-header-inner{grid-template-columns:1fr auto;}
+    .em-mark{grid-column:1 / -1; grid-row:1;}
+  }
+  .em-logos{justify-self:end; display:flex; align-items:center; gap:22px;}
+  .em-logos > span{line-height:0; border:none; text-decoration:none;}
+  .em-logos img{display:block; width:auto;}
+  .em-logos .logo-fair{height:16px;}
+  .em-logos .logo-enpc{height:50px;}
+  .em-logos > span + span{padding-left:22px; border-left:1px solid #e2e4e8;}
+</style>
+<style>
+  :root{--ink:#111111; --ink-2:#55555a; --rule:#e5e5e8; --bg:#ffffff; --emablue:#1f77b4;}
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--bg); color:var(--ink);
+    font-family:"IBM Plex Sans",-apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif; line-height:1.55; font-size:17px;}
+  a{color:var(--emablue);}
+  .wrap{max-width:780px; margin:0 auto; padding:0 24px 80px;}
+  .wide{max-width:1140px; margin:0 auto; padding:0 24px;}
+  header.hero{padding:28px 0 6px;}
+  header.hero .wide{text-align:center; max-width:860px;}
+  h1.title{font-size:2.1em; line-height:1.15; margin:0 0 12px; letter-spacing:-0.01em;}
+  p.dek{font-size:1.15em; color:var(--ink-2); margin:0;}
+  p.dek + p.dek{margin-top:20px;}
+  p.dek-links{font-size:0.95em; color:var(--ink-2); margin:12px 0 0;}
+  p.dek-links a{text-decoration:none;}
+  p.dek-links a:hover{text-decoration:underline;}
+  h2{font-size:1.5em; margin:2.2em 0 0.6em; letter-spacing:-0.005em;}
+  p{margin:0 0 1.05em;}
+  code, .eq-block{font-family:"SF Mono","Menlo","Consolas",monospace; background:#f4f4f6; border:1px solid var(--rule);}
+  code{border-radius:4px; padding:0.1em 0.4em; font-size:0.92em;}
+  .eq-block{border-radius:6px; padding:14px 18px; margin:1.2em 0; font-size:0.86em; overflow-x:auto; white-space:pre;}
+  figure{margin:1.8em 0;}
+  figure img, figure video{width:100%; height:auto; display:block; border:1px solid var(--rule); border-radius:6px;}
+  figure.vid{max-width:540px; margin:1.4em auto 1.8em;}
+  figcaption{font-size:0.88em; color:var(--ink-2); margin-top:8px; line-height:1.45;}
+  .citebox{font-family:"SF Mono","Menlo","Consolas",monospace; font-size:12px; background:#f6f6f7;
+    border:1px solid var(--rule); border-radius:6px; padding:10px 12px; white-space:pre-wrap; overflow-x:auto;}
+  .footnote{font-size:0.88em; color:var(--ink-2); margin-top:3em; border-top:1px solid var(--rule); padding-top:1.4em;}
+  @media (max-width:600px){ h1.title{font-size:1.6em;} body{font-size:16px;} }
+</style>
+<link rel="stylesheet" href="assets/mobile-header.css">
+<script defer src="assets/mobile-header.js"></script>
+</head>
+<body>
+
+<header class="em-header">
+  <div class="em-header-inner">
+    <div class="em-left">
+      <a class="em-name" href="https://swannbessa.github.io/">Swann Bessa</a>
+      <nav class="em-nav">
+        <a href="./">Blog post</a>
+        <a href="playground.html">Playground</a>
+        <a href="video.html">Video</a>
+        <a href="balanced.html" class="active">Balanced</a>
+        <details class="em-paper">
+          <summary>Paper</summary>
+          <div class="em-paper-pop">
+            <div class="em-paper-arxiv">On arXiv: <a class="em-arxiv-link" href="https://arxiv.org/abs/2611.09501" target="_blank" rel="noopener">arxiv.org/abs/2611.09501</a></div>
+            <pre class="em-cite" id="emCite">@misc{bessa2026emeansoutperformingkmeansin,
+      title={e-means: outperforming k-means (in one-tenth the epochs)}, 
+      author={Swann Bessa and Pierre-Emmanuel Mazar&eacute; and Gergely Szilvasy and Hugo Touvron and David Picard and Matthijs Douze and Herv&eacute; J&eacute;gou},
+      year={2026},
+      eprint={2611.09501},
+      archivePrefix={arXiv},
+      primaryClass={cs.LG},
+      url={https://arxiv.org/abs/2611.09501}, 
+}</pre>
+            <button type="button" class="secondary em-copy" id="emCopy">Copy citation</button><button type="button" class="secondary em-copy em-arxiv-btn" onclick="window.open('https://arxiv.org/abs/2611.09501', '_blank', 'noopener')">Open on arXiv</button>
+          </div>
+        </details>
+        <details class="em-paper em-code">
+          <summary>Code</summary>
+          <div class="em-paper-pop em-code-pop">
+            e-means is available in faiss : <a class="em-code-link" href="https://github.com/facebookresearch/faiss/tree/main/contrib/e_means" target="_blank" rel="noopener">faiss/contrib/e_means</a>
+          </div>
+        </details>
+        <a href="https://x.com/swann_bessa/status/2120200714630594911" target="_blank" rel="noopener">Release</a>
+      </nav>
+    </div>
+    <a class="em-mark" href="assets/emeans-wordmark.png?v=silk320" aria-label="Zoom into the e-means logo"><img src="assets/emeans-wordmark.png?v=silk320" alt="e-means"></a>
+    <div class="em-logos">
+      <span><img class="logo-fair" src="assets/meta-fair-logo.png" alt="Meta FAIR"></span>
+      <span><img class="logo-enpc" src="assets/enpc-logo.png" alt="École nationale des ponts et chaussées"></span>
+    </div>
+  </div>
+</header>
+
+<header class="hero">
+  <div class="wide">
+    <h1 class="title">Balanced e-means: clusters of equal size, at the speed of e-means</h1>
+    <p class="dek">Balanced e-means is e-means with one extra number per cluster: a bias that pushes points away from
+    clusters that are too full. The clusters come out the same size, the loss stays as low as k-means', and
+    training costs about as much as plain e-means.</p>
+    <p class="dek"><strong><a href="balanced-playground.html">Try it in your browser</a></strong></p>
+    <p class="dek-links"><a href="https://arxiv.org/abs/2611.09501" target="_blank" rel="noopener">[Paper, Appendix A]</a> &middot; <a href="#code">[Code]</a> &middot; <a href="./">[The e-means post]</a></p>
+  </div>
+</header>
+
+<div class="wrap">
+
+<figure class="vid">
+  <video autoplay muted loop playsinline controls poster="assets/balanced/bal_biases_poster.jpg">
+    <source src="assets/balanced/bal_biases.webm" type="video/webm">
+    <source src="assets/balanced/bal_biases.mp4" type="video/mp4">
+  </video>
+  <figcaption>One run of Balanced e-means on 4,000 points in 2-D, with 5 clusters. One dense blob holds 45% of the
+  points, so at the start one cluster is three times too big (orange bar). Each bias <i>b</i> moves every batch: it
+  goes down for a cluster that is too full and up for one that is too empty, and the borders between the clusters
+  move with it. By the end all five bars sit on the equal share.</figcaption>
+</figure>
+
+<h2>Why equal sizes</h2>
+<p>Many uses of clustering need clusters of the same size. In an inverted-file search index (IVF), a query scans a
+few clusters; if some clusters are huge, those queries are slow, and the search time becomes unpredictable. The same
+need shows up when data is split across machines, and in self-supervised learning, where every cluster should be
+used equally.</p>
+<p>Plain k-means does not care about sizes: dense regions get big clusters. Existing balanced methods fix that, but
+they assign points one at a time, which makes them slow at scale.</p>
+
+<h2>One bias per cluster</h2>
+<p>Balanced e-means gives each cluster \(j\) a bias \(b_j\). A point \(x\) goes to the cluster with the lowest
+<em>biased</em> cost:</p>
+\[ \|x - c_j\|^2 - b_j \]
+<p>A positive bias makes a cluster more attractive; a negative one acts as a penalty. After each mini-batch of
+\(B\) points, cluster \(j\) has received \(n_j\) of them, against an equal share of \(\bar c = B/k\). Its bias then
+moves toward that share:</p>
+\[ b_j \;\leftarrow\; b_j + u_{\mathrm{eff}}\,\frac{\bar c - n_j}{\bar c} \]
+<p>A cluster that got too many points loses some at the next batch; one that got too few gains some. The step
+\(u_{\mathrm{eff}}\) follows the scale of the squared distances, so a single default (\(u = 0.02\)) works on every
+dataset we tried. In optimization terms, the biases are the Lagrange multipliers of the constraint "all clusters have
+the same size", and this update is gradient ascent on them.</p>
+
+<figure>
+  <a href="assets/balanced/bal_boundary.png" target="_blank" rel="noopener"><img src="assets/balanced/bal_boundary.png" alt="Two clusters: without bias the border is halfway; with biases it moves toward the overfull cluster"></a>
+  <figcaption><b>What a bias does to the border.</b> (a) Without bias, the border between clusters A and B is
+  halfway between their centres, and point <i>x</i> goes to the closer one, A, which is already too full.
+  (b) A's bias drops to &minus;0.6 and B's rises to +0.3. The border slides toward A, and <i>x</i> and the points in
+  the hatched strip now go to B (biased cost 1.14 instead of 1.60).</figcaption>
+</figure>
+
+<p>Training has two phases. First, centroids and biases learn together, as in e-means (15 epochs by default). Then
+the centroids are frozen and only the biases keep moving, to polish the balance (10 epochs).</p>
+
+<figure>
+  <a href="assets/balanced/bal_snapshots.png" target="_blank" rel="noopener"><img src="assets/balanced/bal_snapshots.png" alt="Four snapshots of a Balanced e-means run with the cluster sizes under each"></a>
+  <figcaption><b>The same toy run, four moments.</b> Top: the cells each cluster owns under the biased cost. Bottom:
+  cluster sizes against the equal share \(\bar c\) (dashed): orange is too full, green too empty, grey within 2.5%.
+  The imbalance (\(\mathrm{IF}-1\), 0 when all sizes are equal) falls from 1.19 at the start to
+  \(10^{-4}\) after polishing.</figcaption>
+</figure>
+
+<h2 id="demo">Try it</h2>
+<p>The <a href="balanced-playground.html">Balanced e-means playground</a> runs the method in your browser, next to
+Lloyd's k-means, on 2-D shapes: blob grids, rings, checkerboards, moons, a spiral. Each panel shows the cells, the
+cluster sizes and the loss along training. On every shape in the menu, Balanced e-means ends both more balanced and
+with a lower loss than Lloyd on most seeds: Lloyd often parks two centroids on one blob and leaves another blob
+shared, and forcing equal sizes pulls the centroids out of that trap.</p>
+<figure>
+  <a href="balanced-playground.html"><img src="assets/balanced/playground_preview.jpg" alt="The Balanced e-means playground on four rings"></a>
+  <figcaption>The playground on four rings, 16 clusters. Lloyd (left) puts 6 centroids on one ring and only 3 on two
+  others; Balanced e-means (middle) puts 4 on each. Loss 16% lower, imbalance 1.000 against 1.080.
+  <a href="balanced-playground.html">Open the playground &rarr;</a></figcaption>
+</figure>
+
+<h2>Results</h2>
+<p><b>Balance at almost no cost in loss.</b> At exact balance, the imbalance (\(\mathrm{IF}-1\)) is between
+\(5\times10^{-5}\) and \(6\times10^{-4}\), and the training loss is between 1.5% below and 0.9% above unbalanced
+Lloyd's, on DEEP, SIFT, SPACEV, SimSearchNet++ and DINO10B, from 1M to 1B vectors. Allowing a range of sizes instead of
+equal ones traces a trade-off curve that lies below those of the balanced baselines.</p>
+<figure>
+  <a href="assets/balanced/bal_splash.png" target="_blank" rel="noopener"><img src="assets/balanced/bal_splash.png" alt="Sorted cluster sizes and loss against imbalance on SIFT"></a>
+  <figcaption>SIFT, 10M vectors, 65,536 clusters. <b>Left:</b> cluster sizes, sorted, divided by the mean, for
+  different allowed size ranges, from exactly equal (dark) to loose (light), against Lloyd (dotted).
+  <b>Right:</b> training loss relative to Lloyd against imbalance; lower left is better. The square is exact
+  balance.</figcaption>
+</figure>
+
+<p><b>A better search index.</b> For nearest-neighbour search we keep the balanced centroids but drop the biases
+when filling the index: each vector goes to its plain nearest centroid. We call this index BIVF. Across 30
+settings (5 datasets, 1M to 1B vectors), BIVF has a higher Recall@10 than Lloyd every time, by +0.2 to +3.1
+points, and it cuts the spread of the work per query by 67% to 95%. The search code itself does not change.</p>
+<figure>
+  <a href="assets/balanced/bal_latency.png" target="_blank" rel="noopener"><img src="assets/balanced/bal_latency.png" alt="Spread of vectors scanned per query, Lloyd vs BIVF"></a>
+  <figcaption>Spread of the number of vectors scanned per query (standard deviation over mean), against the
+  fraction of the database scanned, at 100M and 1B vectors. BIVF (blue) is 3 to 20 times steadier than Lloyd
+  (red), so query time is predictable.</figcaption>
+</figure>
+
+<p><b>As fast as e-means.</b> The only change to the assignment is one number added per cluster, and a whole
+mini-batch is still assigned at once. An epoch costs at most 10% more than an e-means epoch from 10M vectors on. On
+one H100 GPU, the full 25 epochs take under a second for 1M vectors and 16,384 clusters, 6 to 7 seconds for 10M and
+65,536, and about 3.5 minutes for 100M and 262,144. The balanced baselines assign points one by one and could not be
+run at 1B.</p>
+
+<h2 id="code">Code</h2>
+<p>Balanced e-means is being merged into faiss, next to e-means
+(<a href="https://github.com/facebookresearch/faiss/tree/main/contrib/e_means" target="_blank" rel="noopener">faiss/contrib/e_means</a>).
+It runs on CPU or GPU, with PyTorch tensors (<code>BalancedEmeans</code>) or NumPy arrays (<code>NumpyBalancedEmeans</code>):</p>
+<pre class="eq-block">from faiss.contrib.e_means import BalancedEmeans
+
+em = BalancedEmeans(d, k)               # 15 epochs + 10 of polishing
+centroids, labels = em.train(x)
+_, labels = em.assign(x)                # equal sizes: biases kept
+_, labels = em.assign(x, biased=False)  # for a BIVF index</pre>
+
+<div class="footnote">
+<h3 style="margin-top:0">Citing this work</h3>
+<p>Balanced e-means is described in Appendix A of the e-means paper
+(<a href="https://arxiv.org/abs/2611.09501" target="_blank" rel="noopener">arXiv:2611.09501</a>):</p>
+<div class="citebox">@misc{bessa2026emeansoutperformingkmeansin,
+      title={e-means: outperforming k-means (in one-tenth the epochs)}, 
+      author={Swann Bessa and Pierre-Emmanuel Mazar&eacute; and Gergely Szilvasy and Hugo Touvron and David Picard and Matthijs Douze and Herv&eacute; J&eacute;gou},
+      year={2026},
+      eprint={2611.09501},
+      archivePrefix={arXiv},
+      primaryClass={cs.LG},
+      url={https://arxiv.org/abs/2611.09501}, 
+}</div>
+</div>
+
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    if (window.renderMathInElement) {
+      renderMathInElement(document.body, {
+        delimiters: [
+          {left: "\\[", right: "\\]", display: true},
+          {left: "\\(", right: "\\)", display: false}
+        ]
+      });
+    }
+  });
+</script>
+<script>
+const emPaper = document.querySelector(".em-paper");
+document.addEventListener("click", e => {
+  if (emPaper.open && !emPaper.contains(e.target)) emPaper.open = false;
+});
+document.addEventListener("pointerdown", e => {
+  if (emPaper.open && !emPaper.contains(e.target)) emPaper.open = false;
+});
+document.getElementById("emCopy").addEventListener("click", () => {
+  const btn = document.getElementById("emCopy");
+  if (!navigator.clipboard) { btn.textContent = "Select the text to copy"; return; }
+  navigator.clipboard.writeText(document.getElementById("emCite").textContent).then(
+    () => { btn.textContent = "Copied"; setTimeout(() => { btn.textContent = "Copy citation"; }, 1500); },
+    () => { btn.textContent = "Select the text to copy"; });
+});
+</script>
+<figure class="em-zoom" id="emZoom" role="dialog" aria-label="e-means logo, enlarged">
+  <img src="assets/emeans-wordmark.png?v=silk320" alt="e-means, clustered by e-means">
+  <figcaption>e-means, clustered by e-means: Visualization of the Voronoi cells</figcaption>
+</figure>
+<script>
+(function () {
+  var mark = document.querySelector(".em-mark"), zoom = document.getElementById("emZoom");
+  if (!mark || !zoom) return;
+  mark.addEventListener("click", function (e) { e.preventDefault(); zoom.classList.add("open"); });
+  zoom.addEventListener("click", function () { zoom.classList.remove("open"); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") zoom.classList.remove("open"); });
+})();
+</script>
+<script id="emCodeScript">
+(function () {
+  var code = document.querySelector(".em-code"), paper = document.querySelector(".em-paper:not(.em-code)");
+  if (!code) return;
+  document.addEventListener("click", function (e) { if (code.open && !code.contains(e.target)) code.open = false; });
+  document.addEventListener("pointerdown", function (e) { if (code.open && !code.contains(e.target)) code.open = false; });
+  code.addEventListener("toggle", function () { if (code.open && paper) paper.open = false; });
+  if (paper) paper.addEventListener("toggle", function () { if (paper.open) code.open = false; });
+})();
+</script>
+</body>
+</html>
