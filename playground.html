@@ -666,8 +666,7 @@ body:not(.cpu-timed) .panel-title .clock{display:none;}
 <summary><span class="chev" aria-hidden="true"></span>Click here for additional info</summary>
 <div class="more-box">
 <div id="runInfo" class="run-info"></div>
-<p class="footnote">Note: e-means runs here with dead-cluster revival switched off, because on very
-low-dimensional data such as these 2-D sets revival degrades its results. Lloyd still re-seeds
+<p class="footnote">Note: e-means runs here with dead-cluster revival on. Lloyd still re-seeds
 empty clusters as usual. Initialization is done with random sampling from the dataset.
 The batch size used is B/8, where B is the batch given by the default scaling law.
 <span class="timing-only">The animation is smoothed, but the training times are measured faithfully (see the
@@ -1313,8 +1312,13 @@ function trainAssignMaybeParallel(assigner, Xflat, Xr, n, Cflat, K, d, codesOut)
   if (assigner) return assigner.score(Cflat, K, codesOut, !!Xr).then(r => r.codes);
   return Promise.resolve(trainAssignFlat(Xflat, Xr, n, Cflat, K, d, codesOut));
 }
+// Artifact previews use an opaque srcdoc and forbid worker-src. Keep the
+// same JS arithmetic through the native serial path in that environment.
+function canUseTrainingWorkers() {
+  return typeof Worker === "function" && !(location.protocol === "about:" && self.origin === "null");
+}
 function makeAssignerIfWorthIt(Xflat, n, d, K) {
-  if (typeof Worker === "undefined") return null;
+  if (!canUseTrainingWorkers()) return null;
   if (n * K < PARALLEL_WORK_THRESHOLD) return null;
   return new ParallelAssigner(Xflat, n, d);
 }
@@ -1338,6 +1342,41 @@ self.onmessage = e => {
   if (m.Cr) { heldCr = new Float64Array(m.Cr); heldCn = new Float64Array(m.cn); }
   const Cr = heldCr, cn = heldCn, K = m.K;
   const len = m.b - m.a, codes = new Int32Array(len);
+  if (m.type === "assign2") {
+    // cost-based revival: the same codes from the same keys, plus each row's margin to its second-nearest centroid,
+    // fl32(key2 - key1) (equal keys: the lowest index wins and the margin is 0), and that second centroid's index (by
+    // key, then by index), which the last pass's handover reads
+    const margins = new Float32Array(len), seconds = new Int32Array(len);
+    if (d === 2) {
+      for (let i = 0; i < len; i++) {
+        const xOff = (m.usePerm ? perm[m.a + i] : m.a + i) * 2, x0 = Xr[xOff], x1 = Xr[xOff + 1];
+        let best = 0, bestKey = Infinity, second = Infinity, next = -1;
+        for (let j = 0, cOff = 0; j < K; j++, cOff += 2) {
+          const dot = Math.fround(Math.fround(0 + Math.fround(x0 * Cr[cOff])) + Math.fround(x1 * Cr[cOff + 1]));
+          const key = Math.fround(cn[j] - 2 * dot);
+          if (key < bestKey) { second = bestKey; next = best; bestKey = key; best = j; }
+          else if (key < second) { second = key; next = j; }
+        }
+        codes[i] = best; margins[i] = Math.fround(second - bestKey); seconds[i] = next;
+      }
+    } else {
+      for (let i = 0; i < len; i++) {
+        const xOff = (m.usePerm ? perm[m.a + i] : m.a + i) * d;
+        let best = 0, bestKey = Infinity, second = Infinity, next = -1;
+        for (let j = 0, cOff = 0; j < K; j++, cOff += d) {
+          let dot = 0;
+          for (let t = 0; t < d; t++) dot = Math.fround(dot + Math.fround(Xr[xOff + t] * Cr[cOff + t]));
+          const key = Math.fround(cn[j] - 2 * dot);
+          if (key < bestKey) { second = bestKey; next = best; bestKey = key; best = j; }
+          else if (key < second) { second = key; next = j; }
+        }
+        codes[i] = best; margins[i] = Math.fround(second - bestKey); seconds[i] = next;
+      }
+    }
+    self.postMessage({ codes, margins, seconds, a: m.a, ms: performance.now() - t0 },
+      [codes.buffer, margins.buffer, seconds.buffer]);
+    return;
+  }
   if (d === 2) {
     // d = 2 (every set on this page) written out: the same sums in the same order as the loop below, so the same
     // codes, without its two-step inner loop, which V8 (Chrome's engine) ran 1.6 to 2.8 times slower
@@ -1529,15 +1568,18 @@ class TrainPool {
   // compare it with yet), a job that overlapped the tab going to the background (tried up to 3 times, once the tab is
   // back), and a job far slower than the caller's recent ones. lastRetimed counts them. The assignment is
   // deterministic, so the codes are the same.
-  assign(prep, K, a, b, usePerm, codesOut, stats) {
+  assign(prep, K, a, b, usePerm, codesOut, stats, marginsOut, secondsOut) {
+    // marginsOut (cost-based revival): also each row's margin to its second-nearest centroid, and secondsOut that
+    // centroid's index, from "assign2" jobs
+    const two = !!marginsOut;
     const st = stats || this._stats || (this._stats = new JobStats(1));
-    const jobs = this._split(K, a, b).map(([w, s, e]) => this._job(w, prep, K, s, e, usePerm));
+    const jobs = this._split(K, a, b).map(([w, s, e]) => this._job(w, prep, K, s, e, usePerm, two));
     const first = st.calls++ === 0;
     return Promise.all(jobs).then(async rs => {
       let again = !this.timed ? [] : rs.filter(r => first || !r.clean || r.ms > st.limit((r.e - r.s) * K)), n = 0;
       for (let tries = 0; again.length && tries < 3; tries++) {
         while (document.hidden) await new Promise(res => document.addEventListener("visibilitychange", res, { once: true }));
-        const redo = await Promise.all(again.map(r => this._job(r.w, prep, K, r.s, r.e, usePerm)));
+        const redo = await Promise.all(again.map(r => this._job(r.w, prep, K, r.s, r.e, usePerm, two)));
         n += redo.length;
         again.forEach((r, i) => { r.ms = Math.min(r.ms, redo[i].ms); });
         again = again.filter((r, i) => !redo[i].clean);
@@ -1547,6 +1589,7 @@ class TrainPool {
         st.note(r.ms, r.ms, (r.e - r.s) * K);
         ms += r.ms;
         codesOut.set(r.codes, r.a - a);
+        if (two) { marginsOut.set(r.margins, r.a - a); if (secondsOut) secondsOut.set(r.seconds, r.a - a); }
       }
       this.lastMs = ms; this.lastRetimed = n;
       return codesOut;
@@ -1555,17 +1598,19 @@ class TrainPool {
   // The message has the same fields whether it brings the centroids or not (null): JavaScriptCore (Safari's engine)
   // recompiled the worker for a second shape of message, and e-means' first epoch, its first jobs with centroids after
   // Lloyd's rounds without, read double.
-  _job(w, prep, K, s, e, usePerm) {
+  _job(w, prep, K, s, e, usePerm, two) {
+    const type = two ? "assign2" : "assign";
     return new Promise((res, rej) => {
       const serial = timingInterrupts, hidden = document.hidden;
-      w.onmessage = ev => res({ codes: ev.data.codes, a: ev.data.a, ms: ev.data.ms, w, s, e,
+      w.onmessage = ev => res({ codes: ev.data.codes, margins: ev.data.margins, seconds: ev.data.seconds,
+        a: ev.data.a, ms: ev.data.ms, w, s, e,
         clean: !hidden && !document.hidden && serial === timingInterrupts });
       w.onerror = ev => { ev.preventDefault(); rej(new Error("training worker failed: " + (ev.message || "unknown error"))); };
       w.onmessageerror = () => rej(new Error("training worker sent an unreadable message"));
-      if (w.held === prep) { w.postMessage({ type: "assign", Cr: null, cn: null, K, a: s, b: e, usePerm }); return; }
+      if (w.held === prep) { w.postMessage({ type, Cr: null, cn: null, K, a: s, b: e, usePerm }); return; }
       w.held = prep;
       const Cr = prep.Cr.slice(), cn = prep.cn.slice();
-      w.postMessage({ type: "assign", Cr: Cr.buffer, cn: cn.buffer, K, a: s, b: e, usePerm }, [Cr.buffer, cn.buffer]);
+      w.postMessage({ type, Cr: Cr.buffer, cn: cn.buffer, K, a: s, b: e, usePerm }, [Cr.buffer, cn.buffer]);
     });
   }
   terminate() { for (const w of this.workers) w.terminate(); this.workers = []; }
@@ -1622,6 +1667,40 @@ const EMA_EPS = 1e-5;
 const INIT_USAGE = Math.pow(2, -16);
 const SPLIT_EPS = 1e-4;
 const ALPHA_MIN_FRAC = 0.1;
+
+// ---- Cost-based revival: the rule of faiss e-means' default (unused_threshold=None) at faiss main b14b3d69, in
+// faiss/contrib/e_means (base.py _choose_removal_splits and _choose_removal_donors, e_means.py NumpyEmeans,
+// utils/distances.cpp). Each step also sums, for each cluster j, its rows' removal costs d2 - d1 (the extra squared
+// distance its rows would pay if c_j were gone) and Oja's long-axis terms p y (y = x - c_j, p = <y, axis_j>); their
+// EMAs are R_j and U_j. Every five steps, until the end of training, the centroids whose R_j is zero or below
+// REMOVAL_THRESHOLD times the median are paired, cheapest first, with the donors (used clusters that are not
+// candidates), the longest axis |U_l| first; the pairs move up to the first one whose split gain SPLIT_GAIN |U_l| does
+// not exceed the candidate's removal cost R_j (a cost <= 0 always moves). A move puts the donor and the moved centroid
+// at c -/+ s u along the donor's axis u, s = sqrt(2 |U_l| / (pi N_l)): the half-means of a Gaussian along u. In the
+// last pass the rows that a moved centroid held before it moved take their second-nearest centroid, or are assigned
+// again if that one moved after them too, and a donor's earlier rows go to the nearer of its two split centroids,
+// before the closing means (handoverClose). FP32 arithmetic as faiss' (AVX2 build): fvec_madd and the inner product
+// are fused multiply-adds (fma32), every other FP32 operation rounds once (Math.fround).
+const REMOVAL_THRESHOLD = 0.3;
+const SPLIT_GAIN = 2.0 / Math.PI;
+const _f32b = new Float32Array(1), _u32b = new Uint32Array(_f32b.buffer);
+// The FP32 neighbour of the FP32 value r towards t (r !== t).
+function nextF32(r, t) {
+  if (r === 0) { _u32b[0] = 1; return t > 0 ? _f32b[0] : -_f32b[0]; }
+  _f32b[0] = r;
+  _u32b[0] += ((t > r) === (r > 0)) ? 1 : -1;
+  return _f32b[0];
+}
+// fl32(a * b + c) with one rounding, for FP32 values a, b, c: a * b is exact in a double; the sum is rounded once there,
+// which is right unless it falls exactly halfway between two FP32 values; then its rounding error (two-sum) decides.
+function fma32(a, b, c) {
+  const p = a * b, s = p + c, r = Math.fround(s);
+  if (r === s || !Number.isFinite(s)) return r;
+  const v = s - p, e = (p - (s - v)) + (c - v);
+  if (e === 0) return r;
+  const o = nextF32(r, s);
+  return s === (r + o) / 2 && (e > 0) === (o > r) ? o : r;
+}
 
 function valleyBatch(K, T, n) {
   const b = 0.00439175 * Math.pow(K, 0.134749) * Math.pow(n, 0.876473) * Math.pow(T, 0.813344);
@@ -1720,6 +1799,242 @@ class EmaCodebook {
     this.splits += take;
     return take;
   }
+
+  // ---- cost-based revival (see REMOVAL_THRESHOLD); arrays of FP32 values, as faiss NumpyEmeans' state
+  enableCost(seed) {
+    const { K, d } = this;
+    this.R = new Float64Array(K);          // EMA of the removal cost d2 - d1 over the cluster's rows
+    this.V = new Float64Array(K * d);      // U / axisScale: U decays as one scalar, axisScale
+    this.axisScale = 1;
+    this.bU = new Float64Array(K * d);     // this step's sums of p y, and of d2 - d1
+    this.bR = new Float64Array(K);
+    this.moves = [];                       // [step, moved centroid, donor], in order
+    // unit long axes, random to start, from their own stream (the run's draws stay those of the original page)
+    this.axes = new Float64Array(K * d);
+    const arng = mulberry32((seed ^ 0x5bd1e995) >>> 0), a = new Float64Array(d);
+    for (let j = 0; j < K; j++) {
+      let s = 0;
+      for (let t = 0; t < d; t++) { a[t] = gaussian(arng); s += a[t] * a[t]; }
+      const nrm = Math.sqrt(s);
+      for (let t = 0; t < d; t++) this.axes[j * d + t] = Math.fround(a[t] / nrm);
+    }
+    this._y = new Float64Array(d);
+  }
+  // collect, plus each row's margin d2 - d1 between its two nearest centroids (equal keys: the lowest index wins, margin
+  // 0), that second centroid's index (by key, then index) and the removal statistics (accumulateRemoval)
+  collectCost(Xflat, Xr, perm, off, len, codes, margins, seconds) {
+    const { K, d, C } = this;
+    const prep = Xr ? prepBf16Centroids(C, K, d) : null;
+    for (let i = 0; i < len; i++) {
+      const xOff = (perm ? perm[off + i] : off + i) * d;
+      let best = 0, bestKey = Infinity, second = Infinity, next = -1;
+      if (Xr) {
+        const { Cr, cn } = prep;
+        for (let j = 0, cOff = 0; j < K; j++, cOff += d) {
+          let dot = 0;
+          for (let t = 0; t < d; t++) dot = Math.fround(dot + Math.fround(Xr[xOff + t] * Cr[cOff + t]));
+          const key = Math.fround(cn[j] - 2 * dot);
+          if (key < bestKey) { second = bestKey; next = best; bestKey = key; best = j; }
+          else if (key < second) { second = key; next = j; }
+        }
+      } else {
+        for (let j = 0, cOff = 0; j < K; j++, cOff += d) {
+          let s = 0;
+          for (let t = 0; t < d; t++) { const diff = Xflat[xOff + t] - C[cOff + t]; s += diff * diff; }
+          if (s < bestKey) { second = bestKey; next = best; bestKey = s; best = j; }
+          else if (s < second) { second = s; next = j; }
+        }
+      }
+      codes[i] = best;
+      margins[i] = Math.fround(second - bestKey);
+      if (seconds) seconds[i] = next;
+    }
+    this.collectFromCodes(Xflat, perm, off, len, codes);
+    this.accumulateRemoval(Xflat, perm, off, len, codes, margins);
+  }
+  // faiss accumulate_removal_stats: y = x - c_j, p = <y, axis_j>, then bU_j += p y and bR_j += d2 - d1 (0 if not finite),
+  // in row order, against the centroids the rows were assigned to
+  accumulateRemoval(Xflat, perm, off, len, codes, margins) {
+    const { d, C, axes, bU, bR, _y: y } = this;
+    for (let i = 0; i < len; i++) {
+      const xOff = (perm ? perm[off + i] : off + i) * d, j = codes[i], cOff = j * d;
+      let p = 0;
+      for (let t = 0; t < d; t++) { y[t] = Math.fround(Xflat[xOff + t] - C[cOff + t]); p = fma32(y[t], axes[cOff + t], p); }
+      for (let t = 0; t < d; t++) bU[cOff + t] = fma32(p, y[t], bU[cOff + t]);
+      const m = margins[i];
+      bR[j] = Math.fround(bR[j] + (Number.isFinite(m) ? m : 0));
+    }
+  }
+  // The removal statistics' EMA (faiss NumpyEmeans._apply_statistics and update_removal_axes), then blend: R decays
+  // with the step's decay; U through axisScale, folded in below 2^-32; each touched cluster adds its p y sums and renews
+  // its unit axis
+  blendCost(decay) {
+    const { K, d, R, V, bU, bR, cnt, axes } = this;
+    const a = 1 - decay, decay32 = Math.fround(decay), a32 = Math.fround(a);
+    for (let j = 0; j < K; j++) R[j] = Math.fround(Math.fround(decay32 * R[j]) + Math.fround(a32 * bR[j]));
+    let scale = this.axisScale * decay;
+    if (!(scale > Math.pow(2, -32))) {
+      const s32 = Math.fround(scale);
+      for (let i = 0; i < K * d; i++) V[i] = Math.fround(V[i] * s32);
+      scale = 1;
+    }
+    this.axisScale = scale;
+    const w = Math.fround(a / scale);
+    for (let j = 0, o = 0; j < K; j++, o += d) {
+      if (cnt[j] === 0) continue;
+      let n2 = 0;
+      for (let t = 0; t < d; t++) { V[o + t] = fma32(w, bU[o + t], V[o + t]); n2 += V[o + t] * V[o + t]; }
+      const nrm = Math.sqrt(n2);
+      if (nrm > 0) for (let t = 0; t < d; t++) axes[o + t] = Math.fround(V[o + t] / nrm);
+      for (let t = 0; t < d; t++) bU[o + t] = 0;
+      bR[j] = 0;
+    }
+    this.blend(decay);
+  }
+  // One check: faiss main's _choose_removal_splits (base.py) with _choose_removal_donors, then NumpyEmeans._apply_splits.
+  // hand: the last pass's handover state ({ movedAt, events, done }, see handoverClose), or null before the last pass.
+  reviveCost(step, hand) {
+    const { K, d, C, N, R, V, axes } = this;
+    let median;
+    if (R.some(v => v !== v)) median = NaN;
+    else {
+      const s = Float64Array.from(R).sort();
+      median = K % 2 ? s[(K - 1) >> 1] : (s[K / 2 - 1] + s[K / 2]) / 2;
+    }
+    // candidates: R <= 0 or R below REMOVAL_THRESHOLD times the median, cheapest first (ties: lower index)
+    const limit = REMOVAL_THRESHOLD * median, kept = [], isKept = new Uint8Array(K);
+    for (let j = 0; j < K; j++) if (R[j] <= 0 || R[j] < limit) { kept.push(j); isKept[j] = 1; }
+    if (kept.length === 0) return 0;
+    kept.sort((p, q) => (R[p] - R[q]) || (p - q));
+    // donors: used clusters that are not candidates, by the FP32 norm of U (axisScale |V|, |V| in FP64), longest first
+    // (ties: lower index; NaN last)
+    const donors = [], norm = new Float64Array(K), key = new Float64Array(K);
+    for (let j = 0; j < K; j++) {
+      if (!(N[j] > 0) || isKept[j]) continue;
+      let s = 0;
+      for (let t = 0; t < d; t++) s += V[j * d + t] * V[j * d + t];
+      norm[j] = this.axisScale * Math.sqrt(s);
+      const g = Math.fround(norm[j]);
+      key[j] = g === g ? g : -Infinity;
+      donors.push(j);
+    }
+    donors.sort((p, q) => (key[q] - key[p]) || (p - q));
+    // PR 5975: a pair moves only if the donor's split gain SPLIT_GAIN |U| (in FP64 from the FP32 norm) exceeds the
+    // candidate's removal cost; a cost <= 0 always moves. The pairs move up to the first one that does not.
+    const pairs = Math.min(kept.length, donors.length);
+    let n = 0;
+    while (n < pairs) {
+      const r = R[kept[n]];
+      if (!(r <= 0 || SPLIT_GAIN * Math.fround(norm[donors[n]]) > r)) break;
+      n++;
+    }
+    for (let m = 0; m < n; m++) {
+      const src = donors[m], dst = kept[m], so = src * d, to = dst * d;
+      // the split: c -/+ s u along the donor's axis u, s = sqrt(2 |U| / (pi N)) with N before halving, in FP64 rounded
+      // once to FP32; s = 0 (coincident copies, separated below) for a zero or non-finite |U| or N
+      const nrm = norm[src], mass = N[src];
+      const valid = nrm > 0 && mass > 0 && Number.isFinite(nrm) && Number.isFinite(mass);
+      const spread = Math.sqrt(2.0 * (valid ? nrm / mass : 0.0) / Math.PI);
+      let same = true;
+      for (let t = 0; t < d; t++) {
+        const c = C[so + t], off = spread * axes[so + t];
+        const dv = Math.fround(c - off), cv = Math.fround(c + off);
+        C[so + t] = dv; C[to + t] = cv;
+        if (dv !== cv) same = false;
+      }
+      if (same) {   // faiss _separate_splits: identical halves part by one FP32 step of the first coordinate
+        let nb = nextF32(C[to], Infinity);
+        if (!Number.isFinite(nb)) nb = nextF32(C[to], -Infinity);
+        C[to] = nb;
+      }
+      N[src] = N[dst] = Math.fround(N[src] / 2);
+      R[src] = Math.fround(R[src] / 2); R[dst] = R[src];
+      for (let t = 0; t < d; t++) {
+        V[so + t] = Math.fround(V[so + t] / 2); V[to + t] = V[so + t];
+        axes[to + t] = axes[so + t];
+      }
+      if (hand) hand.movedAt[dst] = hand.done;   // the last pass's rows assigned when it moved
+      this.moves.push([step, dst, src]);
+    }
+    if (hand && n) hand.events.push([kept.slice(0, n), donors.slice(0, n), hand.done]);
+    this.splits += n;
+    return n;
+  }
+}
+
+// FP32 differences, squared and summed in FP64 (faiss main base.py _twin_reassign)
+function twinDist(Xflat, xo, C, co, d) {
+  let s = 0;
+  for (let t = 0; t < d; t++) { const e = Math.fround(Xflat[xo + t] - C[co + t]); s += e * e; }
+  return s;
+}
+// Cost-based revival's closing handover: faiss main's NumpyEmeans._handover_finish and _close_split_centroids (with
+// base.py _twin_reassign) on this page's last pass, before the closing means. tr.capLab / tr.capSec hold each row's
+// label and second-nearest label from its last-pass assignment, by rank (position in the pass's visiting order perm);
+// tr.hand.movedAt[j] counts the pass's rows assigned when centroid j last moved (-1: never); tr.hand.events lists the
+// moves, [moved centroids, donors, born] per check. In place on tr.capLab, tr.capSum and tr.capCnt:
+// 1) a row assigned before its centroid moved (rank < movedAt) takes its second-nearest, unless that one moved after
+//    the row too: those rows are assigned again, like a training batch, against the current centroids;
+// 2) a donor's other rows from before its first split after them go to the nearer of that split's two centroids, if the
+//    moved one has not moved again since (twinDist; ties: the lower index);
+// 3) the closing sums of every donor, every moved centroid and the new centroid of every row of 1) are rebuilt from
+//    their rows, in visiting order.
+function handoverClose(tr, perm) {
+  const { K, d, n, Xflat, Xr } = tr, C = tr.cb.C, lab = tr.capLab, sec = tr.capSec, movedAt = tr.hand.movedAt;
+  let any = false;
+  for (let j = 0; j < K; j++) if (movedAt[j] >= 0) { any = true; break; }
+  if (!any) return (tr.handStats = { stale: 0, second: 0, searched: 0, twins: 0, rebuilt: 0 });
+  const stale = new Uint8Array(n), staleRanks = [], search = [];
+  for (let r = 0; r < n; r++) {
+    if (!(r < movedAt[lab[r]])) continue;
+    stale[r] = 1; staleRanks.push(r);
+    const s2 = sec[r];
+    if (s2 >= 0 && movedAt[s2] <= r) lab[r] = s2; else search.push(r);
+  }
+  if (search.length) {
+    const prep = Xr ? prepBf16Centroids(C, K, d) : null;
+    for (const r of search) {
+      lab[r] = Xr ? assignIndexBf16(Xr, perm[r] * d, prep.Cr, prep.cn, K, d) : assignIndexFlat(Xflat, perm[r] * d, C, K, d);
+    }
+  }
+  // the moves and a placeholder (moved 0, donor K, born 0), sorted by (donor, born), stable
+  const T = [0], S = [K], Bn = [0];
+  for (const [ts, ss, b] of tr.hand.events) for (let q = 0; q < ts.length; q++) { T.push(ts[q]); S.push(ss[q]); Bn.push(b); }
+  const span = n + 1, m = T.length;
+  const ord = Array.from({ length: m }, (_, i) => i).sort((p, q) => ((S[p] * span + Bn[p]) - (S[q] * span + Bn[q])) || (p - q));
+  const key = new Float64Array(m), tgt = new Int32Array(m), src = new Int32Array(m), born = new Float64Array(m);
+  ord.forEach((i, q) => { key[q] = S[i] * span + Bn[i]; tgt[q] = T[i]; src[q] = S[i]; born[q] = Bn[i]; });
+  let twins = 0;
+  for (let r = 0; r < n; r++) {
+    if (stale[r]) continue;
+    const L = lab[r], v = L * span + r;
+    let lo = 0, hi = m;   // the first move with key > v (numpy searchsorted, side "right"), at most the last one
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (key[mid] > v) hi = mid; else lo = mid + 1; }
+    const q = Math.min(lo, m - 1), child = tgt[q];
+    if (!(src[q] === L && born[q] > r && movedAt[child] === born[q])) continue;
+    twins++;
+    const xo = perm[r] * d, own = twinDist(Xflat, xo, C, L * d, d), other = twinDist(Xflat, xo, C, child * d, d);
+    if (other < own || (other === own && child < L)) lab[r] = child;
+  }
+  const rebuild = new Uint8Array(K + 1);
+  for (let q = 0; q < m; q++) { rebuild[src[q]] = 1; rebuild[src[q] < K ? tgt[q] : K] = 1; }
+  for (const r of staleRanks) rebuild[lab[r]] = 1;
+  const { capSum, capCnt } = tr;
+  let rebuilt = 0;
+  for (let j = 0; j < K; j++) {
+    if (!rebuild[j]) continue;
+    rebuilt++; capCnt[j] = 0;
+    for (let t = 0; t < d; t++) capSum[j * d + t] = 0;
+  }
+  for (let r = 0; r < n; r++) {
+    const j = lab[r];
+    if (!rebuild[j]) continue;
+    const xo = perm[r] * d;
+    capCnt[j] += 1;
+    for (let t = 0; t < d; t++) capSum[j * d + t] += Xflat[xo + t];
+  }
+  return (tr.handStats = { stale: staleRanks.length, second: staleRanks.length - search.length, searched: search.length,
+    twins, rebuilt });
 }
 
 function float32Rows(X) {
@@ -1790,7 +2105,7 @@ class LloydTrainer {
 
 class EmeansTrainer {
   // shareData: a trainer built from the same points (Lloyd's): its flat copies and scoring workers are reused
-  constructor(X, K, d, epochs, seed, reviveRatio, precision, deferLoss, shareData) {
+  constructor(X, K, d, epochs, seed, reviveRatio, precision, deferLoss, shareData, rule) {
     this.Xflat = shareData ? shareData.Xflat : float32Rows(X); this.K = K; this.d = d;
     this.epochs = Math.max(1, epochs);
     this.n = X.length;
@@ -1809,6 +2124,13 @@ class EmeansTrainer {
     this.shufStats = new JobStats(1);   // as in LloydTrainer, plus the shuffle at each epoch
     this.pool = null;
     this.batchCodes = new Int32Array(this.B);
+    // the revival rule: cost-based, faiss e-means' default (it needs k > 1)
+    this.rule = "cost";
+    this.cost = this.rule === "cost" && K > 1;
+    if (this.cost) {
+      this.cb.enableCost(seed);
+      this.batchMargins = new Float32Array(this.B); this.batchSeconds = new Int32Array(this.B);
+    }
     this.totalSteps = (this.epochs - 1) * this.stepsPerEpoch + this.captureSteps;
     this.step = 0;
     this.untilCheck = this.reviveEvery;
@@ -1846,32 +2168,53 @@ class EmeansTrainer {
       this.cpuMs += guardMs(this, this.shufStats, performance.now() - tm, n);
       if (this.pool) this.pool.setPerm(this.perm);
       tm = performance.now();
-      if (this.capturing) { this.capSum = new Float64Array(K * d); this.capCnt = new Float64Array(K); }
+      if (this.capturing) {
+        this.capSum = new Float64Array(K * d); this.capCnt = new Float64Array(K);
+        // cost-based revival: the last pass's labels and second labels by rank, and the handover state (handoverClose)
+        if (this.cost) {
+          this.capLab = new Int32Array(n); this.capSec = new Int32Array(n);
+          this.hand = { movedAt: new Int32Array(K).fill(-1), events: [], done: 0 };
+        }
+      }
     }
     const off = this.inEpoch * this.B;
     const len = Math.min(this.B, n - off);
+    // cost-based revival: the removal statistics too, at every step
+    const stats = this.cost;
     if (this.pool) {
       // the centroids rounded to bf16, and their norms: once for this step, as one thread would, in the timed share
       const prep = prepBf16Centroids(cb.C, K, d);
       main += performance.now() - tm;
-      await this.pool.assign(prep, K, off, off + len, true, this.batchCodes, this.jobStats);
+      await this.pool.assign(prep, K, off, off + len, true, this.batchCodes, this.jobStats,
+        stats ? this.batchMargins : undefined, stats ? this.batchSeconds : undefined);
       workerMs = this.pool.lastMs; this.retimed += this.pool.lastRetimed;
       tm = performance.now();
       cb.collectFromCodes(this.Xflat, this.perm, off, len, this.batchCodes);
+      if (stats) cb.accumulateRemoval(this.Xflat, this.perm, off, len, this.batchCodes, this.batchMargins);
+    } else if (stats) {
+      cb.collectCost(this.Xflat, this.Xr, this.perm, off, len, this.batchCodes, this.batchMargins, this.batchSeconds);
     } else {
       cb.collect(this.Xflat, this.Xr, this.perm, off, len, null);
     }
     if (this.capturing) {
       for (let j = 0; j < K; j++) this.capCnt[j] += cb.cnt[j];
       for (let i = 0; i < K * d; i++) this.capSum[i] += cb.sum[i];
+      if (this.cost) {
+        this.capLab.set(this.batchCodes.subarray(0, len), off); this.capSec.set(this.batchSeconds.subarray(0, len), off);
+        this.hand.done += len;   // as faiss: counted before this step's update and check
+      }
     }
-    cb.blend(this.decayAt(this.step));
+    if (stats) cb.blendCost(this.decayAt(this.step)); else cb.blend(this.decayAt(this.step));
     if (--this.untilCheck === 0) {
       this.untilCheck = this.reviveEvery;
-      if (!this.capturing && this.reviveRatio > 0) cb.revive(this.reviveRatio);
+      if (this.cost) cb.reviveCost(this.step, this.capturing ? this.hand : null);
+      else if (!this.capturing && this.reviveRatio > 0) cb.revive(this.reviveRatio);
     }
     this.step++; this.inEpoch++;
     if (this.capturing && this.inEpoch === this.captureSteps) {
+      // cost-based revival: the handover relabels the last pass's rows that moves made stale and rebuilds the sums of
+      // the centroids concerned (handoverClose), before the closing means
+      if (this.cost) handoverClose(this, this.perm);
       for (let j = 0; j < K; j++) {
         if (this.capCnt[j] > 0) {
           for (let t = 0; t < d; t++) cb.C[j * d + t] = Math.fround(this.capSum[j * d + t] / this.capCnt[j]);
@@ -2268,7 +2611,7 @@ function threadsNoteForSettings() {
   const v = id => parseInt(document.getElementById(id).value, 10);
   const n = v("genN"), K = v("paramK"), E = Math.max(1, v("paramEpochs"));
   if (!(n > 0 && K > 0 && E > 0)) return;
-  setThreadsNote(typeof Worker === "undefined" ? 1 : trainLayout(valleyBatch(K, E, n), K, raceThreads()).width);
+  setThreadsNote(!canUseTrainingWorkers() ? 1 : trainLayout(valleyBatch(K, E, n), K, raceThreads()).width);
 }
 document.addEventListener("input", threadsNoteForSettings);
 
@@ -2822,7 +3165,7 @@ async function startTraining(gen, X, K, epochsEma, itersLloyd, reviveRatio, prec
   if (gen !== runId) return;
   stepsPerEpochEma = ema.stepsPerEpoch;
   let raceWidth = 1;
-  if (typeof Worker !== "undefined" && timed) {
+  if (canUseTrainingWorkers() && timed) {
     // Timed: both methods train in a pool of workers (same codes as the main-thread path), on the same number of
     // workers at a time, for a fair race (trainLayout): only that many are started.
     const lay = trainLayout(ema.B, K, raceThreads());
@@ -2834,7 +3177,7 @@ async function startTraining(gen, X, K, epochsEma, itersLloyd, reviveRatio, prec
     lloyd.round = ema.B;
     await trainPool.warmUp(lloyd.Cflat, K, ema.B, WARMUP_ROUNDS);
     if (gen !== runId) return;
-  } else if (typeof Worker !== "undefined") {
+  } else if (canUseTrainingWorkers()) {
     // Not timed, as before the timing work: the whole pool. Lloyd's full-data assignment always goes to a worker,
     // even a single one, so it never freezes the page (same codes as the main-thread path); e-means uses the pool
     // when there are several threads, or when its steps are big enough to stall playback on the main thread.
