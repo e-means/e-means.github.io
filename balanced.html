@@ -152,11 +152,11 @@
 
 <header class="hero">
   <div class="wide">
-    <h1 class="title">Balanced e-means: clusters of equal size, at the speed of e-means</h1>
-    <p class="dek">Balanced e-means, described in <a href="https://arxiv.org/html/2611.09501#A2" target="_blank" rel="noopener">Appendix B of the e-means paper</a>, is e-means with one
-    extra number per cluster: a bias that pushes points away from
-    clusters that are too full. It reaches a better MSE-imbalance trade-off than previous balanced clustering
-    methods, and since the bias is the only addition, an epoch costs about as much as an e-means epoch.</p>
+    <h1 class="title">Balanced e-means: clusters of equal size, trained by gradient descent</h1>
+    <p class="dek">Balanced e-means (<a href="https://arxiv.org/html/2611.09501#A2" target="_blank" rel="noopener">Appendix B of the e-means paper</a>) adds one trainable scalar bias
+    per cluster to penalize overfilled clusters and push points away. It reaches a better MSE-imbalance trade-off than
+    prior balanced clustering methods. Because this bias is updated via gradient descent alongside the existing
+    parameters, the per-epoch cost remains comparable to e-means.</p>
     <p class="dek"><strong><a href="balanced-playground.html">Try it in your browser</a></strong></p>
     <p class="dek-links"><a href="https://arxiv.org/html/2611.09501#A2" target="_blank" rel="noopener">[Paper, Appendix B]</a> &middot; <a href="#code">[Code]</a> &middot; <a href="./">[The e-means post]</a></p>
   </div>
@@ -171,13 +171,13 @@
   </video>
   <figcaption>Lloyd's k-means (left) and Balanced e-means (middle) on the same 20,000 points in 2-D, with 16
   clusters. The bars under each panel are the cluster sizes, largest first, with the equal share as the line at 1.
-  Right: the imbalance and the loss along training. Lloyd ends with clusters up to 1.62 times the mean size. Balanced
-  e-means ends with equal sizes (imbalance 1.001 against 1.059) and a loss 6.8% lower. Recorded from the
-  <a href="balanced-playground.html">playground</a> (shape "A big and a small square", seed 1), where you can
+  Right: the imbalance and the loss along training. Lloyd ends with clusters up to 1.63 times the mean size. Balanced
+  e-means ends with equal sizes (imbalance 1.001 against 1.060) and a loss 7.3% lower. Recorded from the
+  <a href="balanced-playground.html">playground</a> (shape "A big and a small square", seed 8), where you can
   rerun it.</figcaption>
 </figure>
 
-<h2>Why equal sizes</h2>
+<h2>The importance of balanced clustering</h2>
 <p>Many uses of clustering need clusters of the same size. In an inverted-file search index (IVF), a query scans a
 few clusters; if some clusters are huge, those queries are slow, and the search time becomes unpredictable. The same
 need shows up when data is split across machines, and in self-supervised learning, where every cluster should be
@@ -188,6 +188,12 @@ to \(p^{d/(d+2)}\), where \(p\) is the density of the data
 in a region of density \(p\) then holds a share of the points proportional to \(p^{2/(d+2)}\), so dense regions
 get bigger clusters. Existing balanced methods fix that, but
 they assign points one at a time, which makes them slow at scale.</p>
+<p>We measure balance with the <em>imbalance</em> (the imbalance factor, as in the paper). If cluster \(j\) holds
+\(m_j\) of the \(n\) points:</p>
+\[ \text{imbalance} = k \sum_{j=1}^{k} \left(\frac{m_j}{n}\right)^2 \]
+<p>It is 1 when all clusters have the same size, and it grows as the sizes spread out. Minus one, it is the squared
+spread of the sizes relative to their mean: an imbalance of 1.06 means the sizes typically differ from the mean by
+about 25%.</p>
 
 <h2>One bias per cluster</h2>
 <p>Balanced e-means gives each cluster \(j\) a bias \(b_j\). A point \(x\) goes to the cluster with the lowest
@@ -217,8 +223,7 @@ the centroids are frozen and only the biases keep moving, to polish the balance 
   <a href="assets/balanced/bal_snapshots.png" target="_blank" rel="noopener"><img src="assets/balanced/bal_snapshots.png" alt="Four snapshots of a Balanced e-means run with the cluster sizes under each"></a>
   <figcaption><b>The same toy run, four moments.</b> Top: the cells each cluster owns under the biased cost. Bottom:
   cluster sizes against the equal share \(\bar c\) (dashed): orange is too full, green too empty, grey within 2.5%.
-  The imbalance (\(\mathrm{IF}-1\), 0 when all sizes are equal) falls from 1.19 at the start to
-  \(10^{-4}\) after polishing.</figcaption>
+  The imbalance (1 when all sizes are equal) falls from 2.19 at the start to 1.0001 after polishing.</figcaption>
 </figure>
 
 <h2 id="demo">Try it</h2>
@@ -235,7 +240,7 @@ and most often with a lower loss.</p>
 </figure>
 
 <h2>Results</h2>
-<p><b>Balance at almost no cost in loss.</b> At exact balance, the imbalance (\(\mathrm{IF}-1\)) is between
+<p><b>Balance at almost no cost in loss.</b> At exact balance, the imbalance minus one (\(\mathrm{IF}-1\), 0 when all sizes are equal) is between
 \(5\times10^{-5}\) and \(6\times10^{-4}\), and the training loss is between 1.5% below and 0.9% above unbalanced
 Lloyd's, on DEEP, SIFT, SPACEV, SimSearchNet++ and DINO10B, from 1M to 1B vectors. Allowing a range of sizes instead of
 equal ones traces a trade-off curve that lies below those of the balanced baselines.</p>
