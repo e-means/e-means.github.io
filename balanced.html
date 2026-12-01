@@ -148,8 +148,8 @@
   <div class="wide">
     <h1 class="title">Balanced e-means: clusters of equal size, at the speed of e-means</h1>
     <p class="dek">Balanced e-means is e-means with one extra number per cluster: a bias that pushes points away from
-    clusters that are too full. The clusters come out the same size, the loss stays as low as k-means', and
-    training costs about as much as plain e-means.</p>
+    clusters that are too full. It reaches a better MSE-imbalance trade-off than previous balanced clustering
+    methods, and since the bias is the only addition, an epoch costs about as much as an e-means epoch.</p>
     <p class="dek"><strong><a href="balanced-playground.html">Try it in your browser</a></strong></p>
     <p class="dek-links"><a href="https://arxiv.org/abs/2611.09501" target="_blank" rel="noopener">[Paper, Appendix A]</a> &middot; <a href="#code">[Code]</a> &middot; <a href="./">[The e-means post]</a></p>
   </div>
@@ -173,7 +173,11 @@
 few clusters; if some clusters are huge, those queries are slow, and the search time becomes unpredictable. The same
 need shows up when data is split across machines, and in self-supervised learning, where every cluster should be
 used equally.</p>
-<p>Plain k-means does not care about sizes: dense regions get big clusters. Existing balanced methods fix that, but
+<p>Plain k-means does not care about sizes. With many clusters, its centroids settle with a density proportional
+to \(p^{d/(d+2)}\), where \(p\) is the density of the data
+(<a href="https://doi.org/10.1109/TIT.1982.1056490" target="_blank" rel="noopener">Zador's theorem</a>). A cluster
+in a region of density \(p\) then holds a share of the points proportional to \(p^{2/(d+2)}\), so dense regions
+get bigger clusters. Existing balanced methods fix that, but
 they assign points one at a time, which makes them slow at scale.</p>
 
 <h2>One bias per cluster</h2>
