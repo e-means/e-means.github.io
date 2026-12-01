@@ -90,7 +90,8 @@
   .eq-block{border-radius:6px; padding:14px 18px; margin:1.2em 0; font-size:0.86em; overflow-x:auto; white-space:pre;}
   figure{margin:1.8em 0;}
   figure img, figure video{width:100%; height:auto; display:block; border:1px solid var(--rule); border-radius:6px;}
-  figure.vid{max-width:540px; margin:1.4em auto 1.8em;}
+  figure.vid{width:min(1100px, 94vw); position:relative; left:50%; transform:translateX(-50%); margin:1.4em 0 1.8em;}
+  figure.vid figcaption{max-width:732px; margin-left:auto; margin-right:auto;}
   figcaption{font-size:0.88em; color:var(--ink-2); margin-top:8px; line-height:1.45;}
   .citebox{font-family:"SF Mono","Menlo","Consolas",monospace; font-size:12px; background:#f6f6f7;
     border:1px solid var(--rule); border-radius:6px; padding:10px 12px; white-space:pre-wrap; overflow-x:auto;}
@@ -164,14 +165,16 @@
 <div class="wrap">
 
 <figure class="vid">
-  <video autoplay muted loop playsinline controls poster="assets/balanced/bal_biases_poster.jpg">
-    <source src="assets/balanced/bal_biases.webm" type="video/webm">
-    <source src="assets/balanced/bal_biases.mp4" type="video/mp4">
+  <video autoplay muted loop playsinline controls poster="assets/balanced/bal_vs_lloyd_poster.jpg">
+    <source src="assets/balanced/bal_vs_lloyd.webm" type="video/webm">
+    <source src="assets/balanced/bal_vs_lloyd.mp4" type="video/mp4">
   </video>
-  <figcaption>One run of Balanced e-means on 4,000 points in 2-D, with 5 clusters. One dense blob holds 45% of the
-  points, so at the start one cluster is three times too big (orange bar). Each bias <i>b</i> moves every batch: it
-  goes down for a cluster that is too full and up for one that is too empty, and the borders between the clusters
-  move with it. By the end all five bars sit on the equal share.</figcaption>
+  <figcaption>Lloyd's k-means (left) and Balanced e-means (middle) on the same 20,000 points in 2-D, with 16
+  clusters. The bars under each panel are the cluster sizes, largest first, with the equal share as the line at 1.
+  Right: the imbalance and the loss along training. Lloyd ends with clusters up to 1.62 times the mean size. Balanced
+  e-means ends with equal sizes (imbalance 1.001 against 1.059) and a loss 6.8% lower. Recorded from the
+  <a href="balanced-playground.html">playground</a> (shape "A big and a small square", seed 1), where you can
+  rerun it.</figcaption>
 </figure>
 
 <h2>Why equal sizes</h2>
