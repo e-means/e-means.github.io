@@ -96,6 +96,11 @@
     border:1px solid var(--rule); border-radius:6px; padding:10px 12px; white-space:pre-wrap; overflow-x:auto;}
   .footnote{font-size:0.88em; color:var(--ink-2); margin-top:3em; border-top:1px solid var(--rule); padding-top:1.4em;}
   @media (max-width:600px){ h1.title{font-size:1.6em;} body{font-size:16px;} }
+  table.coef{border-collapse:collapse; width:100%; margin:0 0 0.4em; font-size:0.92em;}
+  table.coef th, table.coef td{border:1px solid var(--rule); padding:7px 10px; text-align:center; white-space:nowrap;}
+  table.coef thead th{background:#f4f4f6; font-weight:700;}
+  .coef-scroll{overflow-x:auto;}
+  table.coef .lr{color:var(--ink-2); font-size:0.88em;}
 </style>
 <link rel="stylesheet" href="assets/mobile-header.css">
 <script defer src="assets/mobile-header.js"></script>
@@ -147,11 +152,12 @@
 <header class="hero">
   <div class="wide">
     <h1 class="title">Balanced e-means: clusters of equal size, at the speed of e-means</h1>
-    <p class="dek">Balanced e-means is e-means with one extra number per cluster: a bias that pushes points away from
+    <p class="dek">Balanced e-means, described in <a href="https://arxiv.org/abs/2611.09501" target="_blank" rel="noopener">Appendix B of the e-means paper</a>, is e-means with one
+    extra number per cluster: a bias that pushes points away from
     clusters that are too full. It reaches a better MSE-imbalance trade-off than previous balanced clustering
     methods, and since the bias is the only addition, an epoch costs about as much as an e-means epoch.</p>
     <p class="dek"><strong><a href="balanced-playground.html">Try it in your browser</a></strong></p>
-    <p class="dek-links"><a href="https://arxiv.org/abs/2611.09501" target="_blank" rel="noopener">[Paper, Appendix A]</a> &middot; <a href="#code">[Code]</a> &middot; <a href="./">[The e-means post]</a></p>
+    <p class="dek-links"><a href="https://arxiv.org/abs/2611.09501" target="_blank" rel="noopener">[Paper, Appendix B]</a> &middot; <a href="#code">[Code]</a> &middot; <a href="./">[The e-means post]</a></p>
   </div>
 </header>
 
@@ -191,7 +197,7 @@ moves toward that share:</p>
 <p>A cluster that got too many points loses some at the next batch; one that got too few gains some. The step
 \(u_{\mathrm{eff}}\) follows the scale of the squared distances, so a single default (\(u = 0.02\)) works on every
 dataset we tried. In optimization terms, the biases are the Lagrange multipliers of the constraint "all clusters have
-the same size", and this update is gradient ascent on them.</p>
+the same size", and this update is <b>gradient ascent</b> on them.</p>
 
 <figure>
   <a href="assets/balanced/bal_boundary.png" target="_blank" rel="noopener"><img src="assets/balanced/bal_boundary.png" alt="Two clusters: without bias the border is halfway; with biases it moves toward the overfull cluster"></a>
@@ -215,9 +221,8 @@ the centroids are frozen and only the biases keep moving, to polish the balance 
 <h2 id="demo">Try it</h2>
 <p>The <a href="balanced-playground.html">Balanced e-means playground</a> runs the method in your browser, next to
 Lloyd's k-means, on 2-D shapes: blob grids, checkerboards, moons, a spiral. Each panel shows the cells, the
-cluster sizes and the loss along training. On every shape in the menu, Balanced e-means ends both more balanced and
-with a lower loss than Lloyd on most seeds: Lloyd often parks two centroids on one blob and leaves another blob
-shared, and forcing equal sizes pulls the centroids out of that trap.</p>
+cluster sizes and the loss along training. On the shapes in the menu, Balanced e-means ends more balanced than Lloyd,
+and most often with a lower loss.</p>
 <figure>
   <a href="balanced-playground.html"><img src="assets/balanced/playground_preview.jpg" alt="The Balanced e-means playground on a fine checkerboard"></a>
   <figcaption>The playground on a fine checkerboard of 32 cells, 32 clusters. Balanced e-means (middle) gives every
@@ -240,14 +245,33 @@ equal ones traces a trade-off curve that lies below those of the balanced baseli
 </figure>
 
 <p><b>A better search index.</b> For nearest-neighbour search we keep the balanced centroids but drop the biases
-when filling the index: each vector goes to its plain nearest centroid. We call this index BIVF. Across 30
-settings (5 datasets, 1M to 1B vectors), BIVF has a higher Recall@10 than Lloyd every time, by +0.2 to +3.1
-points, and it cuts the spread of the work per query by 67% to 95%. The search code itself does not change.</p>
+when filling the index: each vector goes to its plain nearest centroid. On 4 datasets from 1M to 1B vectors,
+this index has a higher Recall@10 than one built with Lloyd in all 16 settings, by +0.2 to +3.1 points, and it cuts
+the spread of the work per query by 80% to 96%. The search code itself does not change.</p>
 <figure>
-  <a href="assets/balanced/bal_latency.png" target="_blank" rel="noopener"><img src="assets/balanced/bal_latency.png" alt="Spread of vectors scanned per query, Lloyd vs BIVF"></a>
+<div class="coef-scroll"><table class="coef">
+  <thead>
+    <tr><th>\(n\)</th><th>\(k\)</th><th>Sel.</th><th>DEEP</th><th>SIFT</th><th>DINO10B</th><th>SPACEV</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1M</td><td>16k</td><td>0.2%</td><td>+2.5 &plusmn; 0.1<br><span class="lr">(0.866)</span></td><td>+3.1 &plusmn; 0.1<br><span class="lr">(0.834)</span></td><td>+0.6 &plusmn; 0.0<br><span class="lr">(0.930)</span></td><td>+1.4 &plusmn; 0.1<br><span class="lr">(0.816)</span></td></tr>
+    <tr><td>10M</td><td>65k</td><td>0.05%</td><td>+2.1 &plusmn; 0.1<br><span class="lr">(0.841)</span></td><td>+2.8 &plusmn; 0.1<br><span class="lr">(0.810)</span></td><td>+0.5 &plusmn; 0.1<br><span class="lr">(0.912)</span></td><td>+0.6 &plusmn; 0.1<br><span class="lr">(0.834)</span></td></tr>
+    <tr><td>100M</td><td>262k</td><td>0.015%</td><td>+1.7 &plusmn; 0.1<br><span class="lr">(0.839)</span></td><td>+2.6 &plusmn; 0.1<br><span class="lr">(0.813)</span></td><td>+0.4 &plusmn; 0.1<br><span class="lr">(0.902)</span></td><td>+0.2 &plusmn; 0.1<br><span class="lr">(0.865)</span></td></tr>
+    <tr><td>1B</td><td>1M</td><td>0.005%</td><td>+1.5<br><span class="lr">(0.853)</span></td><td>+2.4<br><span class="lr">(0.827)</span></td><td>+0.5<br><span class="lr">(0.898)</span></td><td>+0.3<br><span class="lr">(0.894)</span></td></tr>
+  </tbody>
+</table></div>
+  <figcaption><b>Recall@10 gain over Lloyd, in points</b>, at a fixed selectivity (Sel., the fraction of the
+  database scanned). In parentheses, the Recall@10 of Lloyd. Lloyd is trained for 25 epochs, Balanced e-means for
+  the 15 epochs of the main loop, without polishing. Mean &plusmn; standard deviation over 3 seeds (one seed at
+  1B). The gain is positive everywhere and largest on SIFT and DEEP. Table 11 of the
+  <a href="https://arxiv.org/abs/2611.09501" target="_blank" rel="noopener">paper</a>.</figcaption>
+</figure>
+<figure>
+  <a href="assets/balanced/bal_latency.png" target="_blank" rel="noopener"><img src="assets/balanced/bal_latency.png" alt="Spread of vectors scanned per query, Lloyd vs Balanced e-means"></a>
   <figcaption>Spread of the number of vectors scanned per query (standard deviation over mean), against the
-  fraction of the database scanned, at 100M and 1B vectors. BIVF (blue) is 3 to 20 times steadier than Lloyd
-  (red), so query time is predictable.</figcaption>
+  fraction of the database scanned, at 100M and 1B vectors, on the 4 datasets of the table. At the selectivity of the
+  table (dashed line), Balanced e-means (blue) cuts this spread by 80% to 96% against Lloyd (red), so query time is
+  predictable. Figure 14 of the paper.</figcaption>
 </figure>
 
 <p><b>As fast as e-means.</b> The only change to the assignment is one number added per cluster, and a whole
@@ -257,19 +281,20 @@ one H100 GPU, the full 25 epochs take under a second for 1M vectors and 16,384 c
 run at 1B.</p>
 
 <h2 id="code">Code</h2>
-<p>Balanced e-means is being merged into faiss, next to e-means
-(<a href="https://github.com/facebookresearch/faiss/tree/main/contrib/e_means" target="_blank" rel="noopener">faiss/contrib/e_means</a>).
-It runs on CPU or GPU, with PyTorch tensors (<code>BalancedEmeans</code>) or NumPy arrays (<code>NumpyBalancedEmeans</code>):</p>
-<pre class="eq-block">from faiss.contrib.e_means import BalancedEmeans
+<p>Balanced e-means is being merged into faiss
+(<a href="https://github.com/facebookresearch/faiss/pull/6000" target="_blank" rel="noopener">PR #6000</a>), next to
+e-means in <a href="https://github.com/facebookresearch/faiss/tree/main/contrib/e_means" target="_blank" rel="noopener">faiss/contrib/e_means</a>.
+It runs on CPU or GPU, with PyTorch tensors (<code>EmeansBalanced</code>) or NumPy arrays (<code>NumpyEmeansBalanced</code>):</p>
+<pre class="eq-block">from faiss.contrib.e_means import EmeansBalanced
 
-em = BalancedEmeans(d, k)               # 15 epochs + 10 of polishing
+em = EmeansBalanced(d, k)               # 15 epochs + 10 of polishing
 centroids, labels = em.train(x)
 _, labels = em.assign(x)                # equal sizes: biases kept
-_, labels = em.assign(x, biased=False)  # for a BIVF index</pre>
+_, labels = em.assign(x, biased=False)  # for a search index</pre>
 
 <div class="footnote">
 <h3 style="margin-top:0">Citing this work</h3>
-<p>Balanced e-means is described in Appendix A of the e-means paper
+<p>Balanced e-means is described in Appendix B of the e-means paper
 (<a href="https://arxiv.org/abs/2611.09501" target="_blank" rel="noopener">arXiv:2611.09501</a>):</p>
 <div class="citebox">@misc{bessa2026emeansoutperformingkmeansin,
       title={e-means: outperforming k-means (in one-tenth the epochs)}, 
