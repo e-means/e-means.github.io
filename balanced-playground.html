@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>Balanced e-means vs Lloyd k-means, in 2-D</title>
-<meta name="description" content="A playground: Balanced e-means against Lloyd k-means on 2-D synthetic distributions, with Voronoi cells">
+<title>e-means-balanced vs Lloyd k-means, in 2-D</title>
+<meta name="description" content="A playground: e-means-balanced against Lloyd k-means on 2-D synthetic distributions, with Voronoi cells">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -14,9 +14,9 @@
 <body>
 <div class="wide">
 <header>
-  <h1>Balanced e-means vs Lloyd k-means, in 2-D</h1>
-  <p>Compare Balanced e-means with Lloyd k-means on 2D synthetic distributions</p>
-  <p class="toplinks"><a href="balanced.html">&larr; Balanced e-means blog post</a> &middot; <a href="index.html">e-means</a> &middot; <a href="https://arxiv.org/abs/2611.09501" target="_blank" rel="noopener">Paper</a></p>
+  <h1>e-means-balanced vs Lloyd k-means, in 2-D</h1>
+  <p>Compare e-means-balanced with Lloyd k-means on 2D synthetic distributions</p>
+  <p class="toplinks"><a href="balanced.html">&larr; e-means-balanced blog post</a> &middot; <a href="index.html">e-means</a> &middot; <a href="https://arxiv.org/abs/2611.09501" target="_blank" rel="noopener">Paper</a></p>
 </header>
 <div class="controls">
   <label>Shape <select id="dist"></select></label>
@@ -46,7 +46,7 @@
     <div class="readout" id="roL"></div>
   </div>
   <div>
-    <div class="ptitle"><span><i class="sw" style="background:var(--ours)"></i>Balanced e-means (ours)</span>
+    <div class="ptitle"><span><i class="sw" style="background:var(--ours)"></i>e-means-balanced (ours)</span>
       <select id="cellsMode" title="Which cells to shade. With bias: the cells ours actually routes with (distance minus bias; straight boundaries, shifted). Nearest: the plain Voronoi cells of the same centroids. Display only."><option value="biased" selected>cells with bias</option><option value="nearest">plain cells</option></select></div>
     <canvas id="cvO" width="340" height="340"></canvas>
     <canvas id="bvO" width="340" height="96" style="margin-top:6px"></canvas>
@@ -226,7 +226,7 @@ const f4=v=>v>=100?v.toFixed(1):v>=10?v.toFixed(2):v>=1?v.toFixed(3):v.toFixed(4
 +" nearest)</span><br>imbalance <b>"+O.imb.toFixed(3)+"</b> &middot; largest <b>"+maxShare(O,r.K).toFixed(2)
 +"&times;</b> mean size &middot; <b>"+O.empty+"</b> empty"
 +'<span class="ro-t">on held-out test points: loss '+f4(O.tMse)+" ("+f4(O.tMseNear)+" nearest) &middot; imbalance "+O.tImb.toFixed(3)+"</span>";}
-drawChart(cvC,r,li,oi,t);const atEnd=r.done&&t>=r.T-1e-9;if(atEnd!==r.verdict){r.verdict=atEnd;if(atEnd){const Lf=r.lf[r.lf.length-1],Of=r.of[r.of.length-1],d=(Of.mse/Lf.mse-1)*100;const err=d<=0?'<b class="better">'+(-d).toFixed(1)+"% lower</b>":'<b class="worse">'+d.toFixed(1)+"% higher</b>";const bal=Of.imb<=Lf.imb?"better":"worse";$("result").innerHTML="Balanced e-means: loss "+err+" than Lloyd ("+f4(Of.mse)+" vs "+f4(Lf.mse)
+drawChart(cvC,r,li,oi,t);const atEnd=r.done&&t>=r.T-1e-9;if(atEnd!==r.verdict){r.verdict=atEnd;if(atEnd){const Lf=r.lf[r.lf.length-1],Of=r.of[r.of.length-1],d=(Of.mse/Lf.mse-1)*100;const err=d<=0?'<b class="better">'+(-d).toFixed(1)+"% lower</b>":'<b class="worse">'+d.toFixed(1)+"% higher</b>";const bal=Of.imb<=Lf.imb?"better":"worse";$("result").innerHTML="e-means-balanced: loss "+err+" than Lloyd ("+f4(Of.mse)+" vs "+f4(Lf.mse)
 +"), imbalance <b class=\""+bal+"\">"+Of.imb.toFixed(3)+"</b> vs "+Lf.imb.toFixed(3)+", largest cluster <b class=\""+bal+"\">"
 +maxShare(Of,r.K).toFixed(2)+"&times;</b> vs "+maxShare(Lf,r.K).toFixed(2)+"&times; the mean size."
 +'<div class="result-t">On held-out test points: loss '+f4(Of.tMse)+" vs "+f4(Lf.tMse)+", imbalance "+Of.tImb.toFixed(3)+" vs "+Lf.tImb.toFixed(3)+".</div>";}else $("result").innerHTML="";}

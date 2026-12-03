@@ -107,7 +107,7 @@
   p.dek-links a{text-decoration:none;}
   p.dek-links a:hover{text-decoration:underline;}
   /* the authors (Swann, 2026-11-14): always shown below the links, no toggle */
-  /* link to the Balanced e-means post (2026-11-26) */
+  /* link to the e-means-balanced post (2026-11-26) */
   p.dek-new{display:inline-block; font-size:1.0em; margin:16px 0 0; padding:8px 16px; border:1px solid #cfe0f0;
     background:#f3f7fb; border-radius:8px;}
   p.dek-new a{text-decoration:none; color:var(--ink);}
@@ -483,7 +483,7 @@
     <p class="dek">We are excited to open-source e-means: a modern, robust k-means algorithm developed at Meta FAIR. A replacement of Lloyd's algorithm, e-means delivers a ~10&times; speedup in both epochs and wall-clock time while achieving lower loss.</p>
     <p class="dek"><strong><a href="playground.html">Try e-means in your browser</a></strong></p>
     <p class="dek-links"><a href="https://arxiv.org/abs/2611.09501" target="_blank" rel="noopener">[Paper]</a> &middot; <a href="https://github.com/facebookresearch/faiss/tree/main/contrib/e_means" target="_blank" rel="noopener">[Code]</a> &middot; <a href="#citing-this-work">[Cite]</a></p>
-    <p class="dek-new"><span class="new-tag">New</span> <a href="balanced.html"><strong>Balanced e-means</strong>: clusters of equal size, at the speed of e-means &rarr;</a></p>
+    <p class="dek-new"><span class="new-tag">New</span> <a href="balanced.html"><strong>e-means-balanced</strong>: lightning fast balanced clustering &rarr;</a></p>
     <p class="dek-authors">Swann Bessa, Pierre-Emmanuel Mazar&eacute;, Gergely Szilvasy, Lo&iuml;c Cabannes, Hugo Touvron, David Picard, Matthijs Douze and Herv&eacute; J&eacute;gou</p>
   </div>
 </header>
@@ -838,12 +838,12 @@
 
 
 
-<h2 id="balanced">Balanced e-means</h2>
-<p>Some uses of clustering, such as the lists of a search index, need clusters of equal size. Balanced e-means adds one
+<h2 id="balanced">e-means-balanced</h2>
+<p>Some uses of clustering, such as the lists of a search index, need clusters of equal size. e-means-balanced adds one
 learned bias per cluster to e-means: the bias drops when a cluster gets too many points and rises when it gets too
 few, so the clusters come out the same size, at about the cost of plain e-means. As a search index, it beats Lloyd's
 recall on all 30 settings we tried and makes query time predictable.
-<strong><a href="balanced.html">Read the Balanced e-means post &rarr;</a></strong> or
+<strong><a href="balanced.html">Read the e-means-balanced post &rarr;</a></strong> or
 <a href="balanced-playground.html">try it in your browser</a>.</p>
 
 <h2>Library and code</h2>
