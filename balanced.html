@@ -279,9 +279,9 @@ the centroids are frozen and only the biases keep moving, to polish the balance 
   The imbalance (1 when all sizes are equal) falls from 2.19 at the start to 1.0001 after polishing.</figcaption>
 </figure>
 
-<h2 id="demo">Try it</h2>
-<p>The <a href="balanced-playground.html">e-means-balanced playground</a> runs the method in your browser, next to
-Lloyd's k-means, on 2-D shapes: blob grids, checkerboards, moons, a spiral. Each panel shows the cells, the
+<h2 id="demo">Try it in your browser</h2>
+<p>We made a <a href="balanced-playground.html">playground</a> for e-means-balanced. It runs the method in your
+browser, next to Lloyd's k-means, on 2-D shapes: blob grids, checkerboards, moons, a spiral. Each panel shows the cells, the
 cluster sizes and the loss along training. On the shapes in the menu, e-means-balanced ends more balanced than Lloyd,
 and most often with a lower loss.</p>
 <figure>
@@ -293,7 +293,7 @@ and most often with a lower loss.</p>
 </figure>
 
 <h2>Results</h2>
-<p><b>Balance at almost no cost in loss.</b> At exact balance, the imbalance minus one (\(\mathrm{IF}-1\), 0 when all sizes are equal) is between
+<p><b>Balance at small cost in loss.</b> At exact balance, the imbalance minus one (\(\mathrm{IF}-1\), 0 when all sizes are equal) is between
 \(5\times10^{-5}\) and \(6\times10^{-4}\), and the training loss is between 1.5% below and 0.9% above unbalanced
 Lloyd's, on DEEP, SIFT, SPACEV, SimSearchNet++ and DINO10B, from 1M to 1B vectors. Allowing a range of sizes instead of
 equal ones traces a trade-off curve that lies below those of the balanced baselines.</p>
@@ -305,7 +305,7 @@ equal ones traces a trade-off curve that lies below those of the balanced baseli
   balance.</figcaption>
 </figure>
 
-<p><b>A better search index.</b> For nearest-neighbour search with an inverted-file index (IVF), we keep the
+<p><b>Better IVFs with e-means-balanced.</b> For nearest-neighbour search with an inverted-file index (IVF), we keep the
 balanced centroids as the clusters of the index but drop the biases when filling it: each vector goes to its plain
 nearest centroid. On 4 datasets from 1M to 1B vectors, this index has a higher Recall@10 (the share of the 10 true
 nearest neighbours that the search finds) than one built with Lloyd in all 16 settings, by +0.2 to +3.1 points, and it cuts
@@ -336,11 +336,12 @@ the spread of the work per query by 80% to 96%. The search code itself does not 
   predictable. Figure 14 of the paper.</figcaption>
 </figure>
 
-<p><b>As fast as e-means.</b> The only change to the assignment is one number added per cluster, and a whole
-mini-batch is still assigned at once. An epoch costs at most 10% more than an e-means epoch from 10M vectors on. On
+<p><b>Almost as fast as e-means.</b> The only change to the assignment is one number added per cluster. An epoch
+costs at most 10% more than an e-means epoch from 10M vectors on. On
 one H100 GPU, the full 25 epochs take under a second for 1M vectors and 16,384 clusters, 6 to 7 seconds for 10M and
 65,536, and about 3.5 minutes for 100M and 262,144. The balanced baselines assign points one by one and could not be
-run at 1B.</p>
+run at 1B. Part of the extra cost comes from the capacity cap, a step that stops any cluster from keeping more than
+twice its share of a batch.</p>
 
 <h2 id="code">Code</h2>
 <p>e-means-balanced is being merged into faiss
