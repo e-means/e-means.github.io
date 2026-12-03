@@ -90,6 +90,12 @@
   .eq-block{border-radius:6px; padding:14px 18px; margin:1.2em 0; font-size:0.86em; overflow-x:auto; white-space:pre;}
   figure{margin:1.8em 0;}
   figure img, figure video{width:100%; height:auto; display:block; border:1px solid var(--rule); border-radius:6px;}
+  .refs{font-size:0.9em; color:var(--ink-2); padding-left:1.4em;}
+  .refs li{margin-bottom:0.6em;}
+  .refs a{color:var(--emablue); text-decoration:none;}
+  .refs a:hover{text-decoration:underline;}
+  sup.cite a{color:var(--emablue); text-decoration:none; font-weight:600;}
+  sup.cite a:hover{text-decoration:underline;}
   /* the opening animation, wider than the text column, styled like the e-means post's (2026-12-03) */
   figure.hero-wide{width:min(1200px, 96vw); position:relative; left:50%; transform:translateX(-50%); margin:1.4em 0 1.8em;}
   figure.hero-wide figcaption{max-width:732px; margin-left:auto; margin-right:auto;}
@@ -183,10 +189,10 @@
 <header class="hero">
   <div class="wide">
     <h1 class="title">e-means-balanced: lightning fast balanced clustering</h1>
-    <p class="dek">e-means-balanced (<a href="https://arxiv.org/html/2611.09501#A2" target="_blank" rel="noopener">Appendix B of the e-means paper</a>) adds one trainable scalar bias
+    <p class="dek">e-means-balanced (<a href="https://arxiv.org/html/2611.09501#A2" target="_blank" rel="noopener">Appendix B of the e-means paper</a><sup class="cite"><a href="#ref1" id="cite1">[1]</a></sup>) adds one trainable scalar bias
     per cluster to penalize overpopulated clusters and favor smaller ones. It reaches a better MSE-imbalance trade-off than
-    prior balanced clustering methods. Because this bias is updated via gradient descent alongside the existing
-    parameters, the per-epoch cost remains comparable to e-means.</p>
+    prior balanced clustering methods. Its speed per epoch is comparable to e-means, because balancing is achieved by
+    gradient descent on the biases.</p>
     <p class="dek"><strong><a href="balanced-playground.html">Try it in your browser</a></strong></p>
     <p class="dek-links"><a href="https://arxiv.org/html/2611.09501#A2" target="_blank" rel="noopener">[Paper, Appendix B]</a> &middot; <a href="#code">[Code]</a> &middot; <a href="./">[The e-means post]</a></p>
   </div>
@@ -234,9 +240,9 @@
 <p>Many applications of clustering need clusters of equal size: inverted file indexes (IVF), sharded storage, or
 equipartition constraints in self-supervised learning. e-means-balanced combines three characteristics that are
 essential for practitioners: fast training, near-perfect balancing, and low distortion.</p>
-<p>Plain k-means does not yield a balanced partition. Existing balanced methods (Exclusive Lasso, Balanced k-means
-revisited) fix that, but they assign one point at a time, which makes them slow at scale.</p>
-<p>We measure balance with the imbalance factor of <a href="https://doi.org/10.1007/s11263-009-0285-2" target="_blank" rel="noopener">J&eacute;gou, Douze and Schmid (2010)</a>, which we
+<p>Plain k-means does not yield a balanced partition. Existing balanced methods (Exclusive Lasso<sup class="cite"><a href="#ref2" id="cite2">[2]</a></sup>, Balanced k-means
+revisited<sup class="cite"><a href="#ref3" id="cite3">[3]</a></sup>) fix that, but they assign one point at a time, which makes them slow at scale.</p>
+<p>We measure balance with the imbalance factor of J&eacute;gou, Douze and Schmid<sup class="cite"><a href="#ref4" id="cite4">[4]</a></sup>, which we
 refer to as the <em>imbalance</em>. It is the normalized variance of the cluster sizes, plus one. If cluster \(j\)
 holds \(m_j\) of the \(n\) points, and \(\bar m = n/k\) is the mean size:</p>
 \[ \text{imbalance} \;=\; 1 + \frac{1}{k}\sum_{j=1}^{k} \left(\frac{m_j - \bar m}{\bar m}\right)^2 \;=\; k \sum_{j=1}^{k} \left(\frac{m_j}{n}\right)^2 \]
@@ -351,6 +357,14 @@ em = EmeansBalanced(d, k)               # 15 epochs + 10 of polishing
 centroids, labels = em.train(x)
 _, labels = em.assign(x)                # equal sizes: biases kept
 _, labels = em.assign(x, biased=False)  # for a search index</pre>
+
+<h2>References</h2>
+<ol class="refs">
+  <li id="ref1">S. Bessa, P.-E. Mazar&eacute;, G. Szilvasy, L. Cabannes, H. Touvron, D. Picard, M. Douze, H. J&eacute;gou. "e-means: outperforming k-means (in one-tenth the epochs)." <em>arXiv:2611.09501</em>, 2026. <a href="#cite1">&uarr;</a></li>
+  <li id="ref2">Z. Li, F. Nie, X. Chang, Z. Ma, Y. Yang. "Balanced Clustering via Exclusive Lasso: A Pragmatic Approach." <em>AAAI</em>, 2018. <a href="#cite2">&uarr;</a></li>
+  <li id="ref3">R. de Maeyer, S. Sieranoja, P. Fr&auml;nti. "Balanced k-means revisited." <em>Applied Computing and Intelligence</em>, 3(2):145&ndash;179, 2023. <a href="#cite3">&uarr;</a></li>
+  <li id="ref4">H. J&eacute;gou, M. Douze, C. Schmid. "Improving Bag-of-Features for Large Scale Image Search." <em>International Journal of Computer Vision</em>, 87(3):316&ndash;336, 2010. <a href="#cite4">&uarr;</a></li>
+</ol>
 
 <div class="footnote">
 <h3 style="margin-top:0">Citing this work</h3>
