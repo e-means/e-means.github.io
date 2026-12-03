@@ -236,17 +236,14 @@
 few clusters. If some clusters are huge, those queries are slow, and the search time becomes unpredictable. The same
 need shows up when data is split across machines, and in self-supervised learning, where every cluster should be
 used equally.</p>
-<p>Plain k-means does not yield a balanced partition. With enough clusters, its centroids settle with a density proportional
-to \(p^{d/(d+2)}\), where \(p\) is the density of the data
-(<a href="https://doi.org/10.1109/TIT.1982.1056490" target="_blank" rel="noopener">Zador's theorem</a>). A cluster
-in a region of density \(p\) then holds a share of the points proportional to \(p^{2/(d+2)}\), so dense regions
-get bigger clusters. Existing balanced methods fix that, but
-they assign points one at a time, which makes them slow at scale.</p>
-<p>We measure balance with the <em>imbalance</em> (the imbalance factor, as in the paper). If cluster \(j\) holds
-\(m_j\) of the \(n\) points:</p>
-\[ \text{imbalance} = k \sum_{j=1}^{k} \left(\frac{m_j}{n}\right)^2 \]
-<p>It is 1 when all clusters have the same size, and it grows with the squared spread of the sizes relative to their
-mean. An imbalance of 1.06 means the sizes typically differ from the mean by about 25%.</p>
+<p>Plain k-means does not yield a balanced partition. Existing balanced methods fix that, but they assign points
+one at a time, which makes them slow at scale.</p>
+<p>We measure balance with the imbalance factor of <a href="https://doi.org/10.1007/s11263-009-0285-2" target="_blank" rel="noopener">J&eacute;gou, Douze and Schmid (2010)</a>, which we
+refer to as the <em>imbalance</em>. It is the normalized variance of the cluster sizes, plus one. If cluster \(j\)
+holds \(m_j\) of the \(n\) points, and \(\bar m = n/k\) is the mean size:</p>
+\[ \text{imbalance} \;=\; 1 + \frac{1}{k}\sum_{j=1}^{k} \left(\frac{m_j - \bar m}{\bar m}\right)^2 \;=\; k \sum_{j=1}^{k} \left(\frac{m_j}{n}\right)^2 \]
+<p>It is 1 when all clusters have the same size. An imbalance of 1.06 means the sizes typically differ from the
+mean by about 25%.</p>
 
 <h2>One bias per cluster</h2>
 <p>e-means-balanced gives each cluster \(j\) a bias \(b_j\). A point \(x\) goes to the cluster with the lowest
@@ -256,7 +253,10 @@ mean. An imbalance of 1.06 means the sizes typically differ from the mean by abo
 \(B\) points, cluster \(j\) has received \(n_j\) of them, against an equal share of \(\bar c = B/k\). Its bias then
 moves toward that share:</p>
 \[ b_j \;\leftarrow\; b_j + u_{\mathrm{eff}}\,\frac{\bar c - n_j}{\bar c} \]
-<p>A cluster that got too many points loses some at the next batch. One that got too few gains some. The step
+<p>This is a gradient step on the biases. A cluster that received more than its share in this batch sees its bias
+go down, so it becomes a little less attractive for the batches that follow. A cluster that received less sees its
+bias go up. Each step is small, and over many batches the biases settle where every cluster receives its share. The
+step
 \(u_{\mathrm{eff}}\) follows the scale of the squared distances, so a single default (\(u = 0.02\)) works on every
 dataset we tried. In optimization terms, the biases are the Lagrange multipliers of the constraint "all clusters have
 the same size", and this update is <b>gradient ascent</b> on them.</p>
@@ -273,8 +273,8 @@ the same size", and this update is <b>gradient ascent</b> on them.</p>
 the centroids are frozen and only the biases keep moving, to polish the balance (10 epochs).</p>
 
 <figure>
-  <a href="assets/balanced/bal_snapshots.png" target="_blank" rel="noopener"><img src="assets/balanced/bal_snapshots.png" alt="Four snapshots of a e-means-balanced run with the cluster sizes under each"></a>
-  <figcaption><b>The same toy run, four moments.</b> Top: the cells each cluster owns under the biased cost. Bottom:
+  <a href="assets/balanced/bal_snapshots.png" target="_blank" rel="noopener"><img src="assets/balanced/bal_snapshots.png" alt="Four snapshots of an e-means-balanced run with the cluster sizes under each"></a>
+  <figcaption><b>A toy run at four moments.</b> Top: the cell of each cluster under the biased cost function. Bottom:
   cluster sizes against the equal share \(\bar c\) (dashed): orange is too full, green too empty, grey within 2.5%.
   The imbalance (1 when all sizes are equal) falls from 2.19 at the start to 1.0001 after polishing.</figcaption>
 </figure>
@@ -305,9 +305,10 @@ equal ones traces a trade-off curve that lies below those of the balanced baseli
   balance.</figcaption>
 </figure>
 
-<p><b>A better search index.</b> For nearest-neighbour search we keep the balanced centroids but drop the biases
-when filling the index: each vector goes to its plain nearest centroid. On 4 datasets from 1M to 1B vectors,
-this index has a higher Recall@10 than one built with Lloyd in all 16 settings, by +0.2 to +3.1 points, and it cuts
+<p><b>A better search index.</b> For nearest-neighbour search with an inverted-file index (IVF), we keep the
+balanced centroids as the clusters of the index but drop the biases when filling it: each vector goes to its plain
+nearest centroid. On 4 datasets from 1M to 1B vectors, this index has a higher Recall@10 (the share of the 10 true
+nearest neighbours that the search finds) than one built with Lloyd in all 16 settings, by +0.2 to +3.1 points, and it cuts
 the spread of the work per query by 80% to 96%. The search code itself does not change.</p>
 <figure>
 <div class="coef-scroll"><table class="coef">
