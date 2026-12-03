@@ -224,20 +224,18 @@
   </div>
 </div>
   <figcaption>Lloyd's k-means (left) and e-means-balanced (middle) on the same 20,000 points in 2-D, with 16
-  clusters. Press play or drag the slider to move through training. The bars under each panel are the cluster sizes,
+  clusters. The bars under each panel are the cluster sizes,
   largest first, with the equal share as the line at 1. Right: the imbalance and the loss along training. Lloyd ends
   with clusters up to 1.62 times the mean size. e-means-balanced ends with equal sizes (imbalance 1.001 against 1.059)
-  and a loss 6.8% lower. It is the same run as in the <a href="balanced-playground.html">playground</a> (shape "A big
-  and a small square", seed 1), where you can rerun it.</figcaption>
+  and a loss 6.8% lower.</figcaption>
 </figure>
 
 <h2>The importance of balanced clustering</h2>
-<p>Many uses of clustering need clusters of the same size. In an inverted-file search index (IVF), a query scans a
-few clusters. If some clusters are huge, those queries are slow, and the search time becomes unpredictable. The same
-need shows up when data is split across machines, and in self-supervised learning, where every cluster should be
-used equally.</p>
-<p>Plain k-means does not yield a balanced partition. Existing balanced methods fix that, but they assign points
-one at a time, which makes them slow at scale.</p>
+<p>Many applications of clustering need clusters of equal size: inverted file indexes (IVF), sharded storage, or
+equipartition constraints in self-supervised learning. e-means-balanced combines three characteristics that are
+essential for practitioners: fast training, near-perfect balancing, and low distortion.</p>
+<p>Plain k-means does not yield a balanced partition. Existing balanced methods (Exclusive Lasso, Balanced k-means
+revisited) fix that, but they assign one point at a time, which makes them slow at scale.</p>
 <p>We measure balance with the imbalance factor of <a href="https://doi.org/10.1007/s11263-009-0285-2" target="_blank" rel="noopener">J&eacute;gou, Douze and Schmid (2010)</a>, which we
 refer to as the <em>imbalance</em>. It is the normalized variance of the cluster sizes, plus one. If cluster \(j\)
 holds \(m_j\) of the \(n\) points, and \(\bar m = n/k\) is the mean size:</p>
@@ -255,10 +253,10 @@ moves toward that share:</p>
 \[ b_j \;\leftarrow\; b_j + u_{\mathrm{eff}}\,\frac{\bar c - n_j}{\bar c} \]
 <p>This is a gradient step on the biases. A cluster that received more than its share in this batch sees its bias
 go down, so it becomes a little less attractive for the batches that follow. A cluster that received less sees its
-bias go up. Each step is small, and over many batches the biases settle where every cluster receives its share. The
+bias go up. Each step is small, and over many batches the biases settle where every cluster receives its equal share. The
 step
-\(u_{\mathrm{eff}}\) follows the scale of the squared distances, so a single default (\(u = 0.02\)) works on every
-dataset we tried. In optimization terms, the biases are the Lagrange multipliers of the constraint "all clusters have
+\(u_{\mathrm{eff}}\) follows the scale of the squared distances, so a single default (\(u = 0.02\)) works on most
+datasets we tried. In optimization terms, the biases are the Lagrange multipliers of the constraint "all clusters have
 the same size", and this update is <b>gradient ascent</b> on them.</p>
 
 <figure>
@@ -307,9 +305,8 @@ equal ones traces a trade-off curve that lies below those of the balanced baseli
 
 <p><b>Better IVFs with e-means-balanced.</b> For nearest-neighbour search with an inverted-file index (IVF), we keep the
 balanced centroids as the clusters of the index but drop the biases when filling it: each vector goes to its plain
-nearest centroid. On 4 datasets from 1M to 1B vectors, this index has a higher Recall@10 (the share of the 10 true
-nearest neighbours that the search finds) than one built with Lloyd in all 16 settings, by +0.2 to +3.1 points, and it cuts
-the spread of the work per query by 80% to 96%. The search code itself does not change.</p>
+nearest centroid. On 4 datasets from 1M to 1B vectors, this index has a higher Recall@10 than one built with Lloyd in all 16 settings, by +0.2 to +3.1 points, and it cuts
+the spread of the work per query by 80% to 96%. It plugs directly into any existing IVF index, since the result is just an IVF.</p>
 <figure>
 <div class="coef-scroll"><table class="coef">
   <thead>
