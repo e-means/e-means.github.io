@@ -6,6 +6,10 @@
 /* iOS Safari enlarges text on its own when a phone is turned sideways: keep the sizes we set */
 html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
 
+/* the menu's second row (Balanced, Balanced playground) starts after this zero-height item (2026-12-04) */
+.em-header .em-nav{flex-wrap:wrap;}
+.em-header .em-nav-break{flex-basis:100%; height:0;}
+
 /* the zoom dialog's swipe strip (added by mobile-header.js) is invisible except on upright phones */
 .em-zoom .em-zoom-pan{display:contents;}
 .em-zoom .em-zoom-hint{display:none;}

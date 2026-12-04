@@ -9,12 +9,121 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<style>html{scrollbar-gutter:stable;-webkit-text-size-adjust:100%;text-size-adjust:100%}:root{--ink:#111111;--ink-2:#55555a;--rule:#e5e5e8;--bg:#ffffff;--ours:#1f77b4;--lloyd:#d62728;--bad:#d62728}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",-apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif;line-height:1.5;font-size:16px}.wide{max-width:1340px;margin:0 auto;padding:0 24px 60px}header{text-align:center;padding:8px 0 0}header h1{font-size:24px;line-height:1.15;margin:0 0 2px;letter-spacing:-0.01em}header p{margin:0;color:var(--ink-2)}.toplinks{font-size:0.88em;margin-top:2px!important}.toplinks a{color:var(--ours);text-decoration:none}.toplinks a:hover{text-decoration:underline}.controls{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;border:1px solid var(--rule);border-radius:8px;padding:6px 14px;margin:6px 0 4px}.controls label{font-size:0.88em;color:var(--ink-2);display:inline-flex;align-items:center;gap:6px}select,input[type=number]{font-size:0.95em;padding:3px 6px;font-family:inherit}input[type=number]{width:4.2em}.sep{width:1px;align-self:stretch;background:var(--rule)}button{font-size:0.95em;padding:7px 16px;border-radius:6px;border:1px solid var(--ours);background:var(--ours);color:#fff;cursor:pointer;font-family:inherit}button:hover{opacity:0.9}#startBtn{min-width:8.6em;white-space:nowrap}.slider-col{display:flex;flex-direction:column;align-items:center;gap:2px;flex:1 1 160px;min-width:140px}.slider-label{font-size:0.82em;color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}.slider-col input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:18px;margin:0;cursor:pointer;--pf:0;--bf:0;--be:0;background:linear-gradient(to right,var(--ours) calc(7px + (100% - 14px) * var(--pf)),#aac6e0 0 calc(7px + (100% - 14px) * var(--bf) + 7px * var(--be)),#e6e7ea 0) center / 100% 6px no-repeat}.slider-col input[type=range]:disabled{cursor:default;opacity:0.5}.slider-col input[type=range]:focus{outline:none}.slider-col input[type=range]::-moz-range-track{height:6px;border:none;background:transparent}.slider-col input[type=range]::-webkit-slider-runnable-track{height:6px;border:none;background:transparent}.slider-col input[type=range]::-moz-range-progress{background:transparent}.slider-col input[type=range]::-moz-range-thumb{box-sizing:border-box;width:14px;height:14px;border-radius:50%;background:var(--ours);border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,0.25)}.slider-col input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:14px;height:14px;margin-top:-4px;border-radius:50%;background:var(--ours);border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,0.25)}.speed{color:var(--ink-2)}#playSpeed{width:60px;accent-color:#8a8a90}.speedval{min-width:2.6em;font-variant-numeric:tabular-nums}.panels{display:grid;grid-template-columns:340px 340px 380px;gap:0 28px;justify-content:center;border:1px solid var(--rule);border-radius:10px;padding:8px 18px 8px;background:#fcfcfd}.panels.stale>div{opacity:0.45}.ptitle{font-weight:700;font-size:0.92em;display:flex;justify-content:space-between;align-items:flex-end;min-height:1.5em;margin-bottom:4px}.ptitle .sw{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}.ptitle select{font-size:0.86em;padding:0 2px;font-weight:500;color:var(--ink-2)}.ptitle .opt{font-weight:500;color:var(--ink-2);font-size:0.88em}canvas{display:block;border-radius:4px}.readout .ro-t{display:block;font-size:0.92em;color:#8a8a90}.result .result-t{font-size:0.85em;color:var(--ink-2)}.readout{font-size:0.82em;white-space:nowrap;color:var(--ink-2);line-height:1.4;min-height:2.8em;margin-top:2px;font-variant-numeric:tabular-nums}.readout b{color:var(--ink)}.legend{display:flex;flex-wrap:wrap;gap:2px 14px;justify-content:center;font-size:0.8em;color:var(--ink-2);margin-top:4px}.legend i{display:inline-block;width:18px;height:0;border-top:2.4px solid;margin-right:5px;vertical-align:middle}.legend i.dashed{border-top-style:dashed;border-top-width:2px}.result{text-align:center;min-height:1.6em;margin:6px 0 2px;font-size:1.02em}.result .better{color:var(--ours)}.result .worse{color:var(--bad)}.status{text-align:center;font-size:0.88em;color:var(--ink-2);min-height:1.3em}.status.err{color:var(--bad);font-weight:600}table{border-collapse:collapse;font-size:0.88em;font-variant-numeric:tabular-nums;margin:8px 0;width:100%}th,td{padding:3px 8px;border-bottom:1px solid var(--rule);text-align:right}th:first-child,td:first-child{text-align:left}th{font-weight:600;color:var(--ink-2);border-bottom:1.5px solid #c9c9ce}.caption{font-size:0.85em;color:var(--ink-2)}code{font-family:"SF Mono","Menlo","Consolas",monospace;background:#f4f4f6;border:1px solid var(--rule);border-radius:4px;padding:0.05em 0.35em;font-size:0.9em}@media (max-width:1180px){.panels{grid-template-columns:340px 340px}.chartcol{grid-column:1 / -1;justify-self:center}}@media (max-width:800px){.panels{grid-template-columns:1fr;justify-items:center}.panels canvas{max-width:100%;height:auto}}.tip-box{display:flex;gap:12px;align-items:flex-start;max-width:1100px;margin:14px auto 0;padding:12px 16px;border-radius:10px;border:1px solid #f3c969;background:linear-gradient(135deg,#fff8e1 0%,#fdecc8 55%,#e8f3ff 100%);color:#3d3320;font-size:0.92em;line-height:1.5;box-shadow:0 1px 3px rgba(0,0,0,0.06)}.tip-box b{color:#a15c00}.tip-icon{font-size:1.4em;line-height:1}
+<style>html{scrollbar-gutter:stable;-webkit-text-size-adjust:100%;text-size-adjust:100%}:root{--ink:#111111;--ink-2:#55555a;--rule:#e5e5e8;--bg:#ffffff;--ours:#1f77b4;--lloyd:#d62728;--bad:#d62728}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",-apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif;line-height:1.5;font-size:16px}.wide{max-width:1340px;margin:0 auto;padding:0 24px 60px}header.bp-hero{text-align:center;padding:8px 0 0}header.bp-hero h1{font-size:24px;line-height:1.15;margin:0 0 2px;letter-spacing:-0.01em}header.bp-hero p{margin:0;color:var(--ink-2)}.toplinks{font-size:0.88em;margin-top:2px!important}.toplinks a{color:var(--ours);text-decoration:none}.toplinks a:hover{text-decoration:underline}.controls{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;border:1px solid var(--rule);border-radius:8px;padding:6px 14px;margin:6px 0 4px}.controls label{font-size:0.88em;color:var(--ink-2);display:inline-flex;align-items:center;gap:6px}select,input[type=number]{font-size:0.95em;padding:3px 6px;font-family:inherit}input[type=number]{width:4.2em}.sep{width:1px;align-self:stretch;background:var(--rule)}button{font-size:0.95em;padding:7px 16px;border-radius:6px;border:1px solid var(--ours);background:var(--ours);color:#fff;cursor:pointer;font-family:inherit}button:hover{opacity:0.9}#startBtn{min-width:8.6em;white-space:nowrap}.slider-col{display:flex;flex-direction:column;align-items:center;gap:2px;flex:1 1 160px;min-width:140px}.slider-label{font-size:0.82em;color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}.slider-col input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:18px;margin:0;cursor:pointer;--pf:0;--bf:0;--be:0;background:linear-gradient(to right,var(--ours) calc(7px + (100% - 14px) * var(--pf)),#aac6e0 0 calc(7px + (100% - 14px) * var(--bf) + 7px * var(--be)),#e6e7ea 0) center / 100% 6px no-repeat}.slider-col input[type=range]:disabled{cursor:default;opacity:0.5}.slider-col input[type=range]:focus{outline:none}.slider-col input[type=range]::-moz-range-track{height:6px;border:none;background:transparent}.slider-col input[type=range]::-webkit-slider-runnable-track{height:6px;border:none;background:transparent}.slider-col input[type=range]::-moz-range-progress{background:transparent}.slider-col input[type=range]::-moz-range-thumb{box-sizing:border-box;width:14px;height:14px;border-radius:50%;background:var(--ours);border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,0.25)}.slider-col input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:14px;height:14px;margin-top:-4px;border-radius:50%;background:var(--ours);border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,0.25)}.speed{color:var(--ink-2)}#playSpeed{width:60px;accent-color:#8a8a90}.speedval{min-width:2.6em;font-variant-numeric:tabular-nums}.panels{display:grid;grid-template-columns:340px 340px 380px;gap:0 28px;justify-content:center;border:1px solid var(--rule);border-radius:10px;padding:8px 18px 8px;background:#fcfcfd}.panels.stale>div{opacity:0.45}.ptitle{font-weight:700;font-size:0.92em;display:flex;justify-content:space-between;align-items:flex-end;min-height:1.5em;margin-bottom:4px}.ptitle .sw{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}.ptitle select{font-size:0.86em;padding:0 2px;font-weight:500;color:var(--ink-2)}.ptitle .opt{font-weight:500;color:var(--ink-2);font-size:0.88em}canvas{display:block;border-radius:4px}.readout .ro-t{display:block;font-size:0.92em;color:#8a8a90}.result .result-t{font-size:0.85em;color:var(--ink-2)}.readout{font-size:0.82em;white-space:nowrap;color:var(--ink-2);line-height:1.4;min-height:2.8em;margin-top:2px;font-variant-numeric:tabular-nums}.readout b{color:var(--ink)}.legend{display:flex;flex-wrap:wrap;gap:2px 14px;justify-content:center;font-size:0.8em;color:var(--ink-2);margin-top:4px}.legend i{display:inline-block;width:18px;height:0;border-top:2.4px solid;margin-right:5px;vertical-align:middle}.legend i.dashed{border-top-style:dashed;border-top-width:2px}.result{text-align:center;min-height:1.6em;margin:6px 0 2px;font-size:1.02em}.result .better{color:var(--ours)}.result .worse{color:var(--bad)}.status{text-align:center;font-size:0.88em;color:var(--ink-2);min-height:1.3em}.status.err{color:var(--bad);font-weight:600}table{border-collapse:collapse;font-size:0.88em;font-variant-numeric:tabular-nums;margin:8px 0;width:100%}th,td{padding:3px 8px;border-bottom:1px solid var(--rule);text-align:right}th:first-child,td:first-child{text-align:left}th{font-weight:600;color:var(--ink-2);border-bottom:1.5px solid #c9c9ce}.caption{font-size:0.85em;color:var(--ink-2)}code{font-family:"SF Mono","Menlo","Consolas",monospace;background:#f4f4f6;border:1px solid var(--rule);border-radius:4px;padding:0.05em 0.35em;font-size:0.9em}@media (max-width:1180px){.panels{grid-template-columns:340px 340px}.chartcol{grid-column:1 / -1;justify-self:center}}@media (max-width:800px){.panels{grid-template-columns:1fr;justify-items:center}.panels canvas{max-width:100%;height:auto}}.tip-info{margin-top:6px}.tip-text{white-space:nowrap;overflow-x:auto}
 .more-info{margin:10px auto 0;max-width:1100px;font-size:0.88em;color:var(--ink-2)}.more-info summary{display:inline-flex;align-items:center;gap:7px;cursor:pointer;list-style:none;padding:2px 0;user-select:none}.more-info summary::-webkit-details-marker{display:none}.more-info summary:hover,.more-info[open] summary{color:var(--ink)}.more-info summary:focus-visible{outline:2px solid var(--ours);outline-offset:3px;border-radius:3px}.more-info .chev{width:6px;height:6px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(-45deg);transition:transform .15s ease}.more-info[open] .chev{transform:rotate(45deg) translate(-1px,-1px)}.more-box{margin-top:8px;border:1px solid var(--rule);border-radius:8px;background:#fcfcfd;padding:10px 14px 12px}.more-box .run-info{white-space:pre-wrap;line-height:1.5}@media (prefers-reduced-motion:reduce){.more-info .chev{transition:none}}.biasToggle{display:inline-flex;align-items:center;gap:5px;font-size:0.82em;color:var(--ink-2);margin:2px 0 0 34px;cursor:pointer}</style>
+<style>
+.em-header{border-bottom:1px solid #e2e4e8; background:#fbfbfa; line-height:1.5;}
+.em-header-inner{max-width:1400px; margin:0 auto; padding:10px 32px; display:grid;
+    grid-template-columns:1fr auto 1fr; align-items:center; gap:12px 36px;}
+.em-left{justify-self:start; display:flex; align-items:baseline; flex-wrap:wrap; gap:8px 28px;}
+.em-name{font-family:"IBM Plex Sans",-apple-system,"Segoe UI",sans-serif; font-weight:600; font-size:17px;
+  color:#1b1f23; text-decoration:none;}
+.em-nav{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace; font-size:13px; display:flex; gap:20px;}
+  /* menu items never break inside; if the menu is wider than its column, its last items move to a second row */
+  .em-nav{flex-wrap:wrap; row-gap:6px;}
+  .em-nav > a, .em-nav > details > summary{white-space:nowrap;}
+.em-nav a{color:#616b74; text-decoration:none; padding-bottom:2px; border-bottom:1px solid transparent;}
+.em-nav a:hover, .em-nav a.active{color:#1b1f23; border-bottom-color:#1d3557;}
+.em-paper{position:relative; display:inline-block;}
+.em-paper summary{list-style:none; cursor:pointer; color:#616b74; padding-bottom:2px;
+  border-bottom:1px solid transparent;}
+.em-paper summary::-webkit-details-marker{display:none;}
+.em-paper summary:hover, .em-paper[open] summary{color:#1b1f23; border-bottom-color:#1d3557;}
+.em-paper-pop{position:absolute; left:0; top:calc(100% + 10px); z-index:20; width:min(680px, 92vw);
+  background:#fff; border:1px solid #e2e4e8; border-radius:8px; padding:14px 16px;
+  box-shadow:0 6px 24px rgba(0,0,0,0.08); font-family:"IBM Plex Sans",-apple-system,sans-serif;}
+.em-paper-arxiv{font-size:13px; color:#616b74; margin-bottom:10px;}
+.em-cite{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace; font-size:12px;
+  background:#f6f6f7; border:1px solid #e2e4e8; border-radius:6px; padding:10px 12px; margin:0 0 10px;
+  white-space:pre-wrap; overflow-x:auto; color:#1b1f23;}
+.em-copy{font-size:12px; padding:5px 12px;}
+  .em-nav .em-paper-pop a.em-arxiv-link{color:#1f77b4; text-decoration:underline; text-underline-offset:2px; border-bottom:0;}
+  .em-arxiv-btn{margin-left:8px;}
+  .em-paper-pop .em-copy{font-family:inherit;}
+  @media (max-width:420px){.em-paper-pop .em-cite{font-size:11px;}}
+.em-mark{justify-self:center; display:block; line-height:0; background:#fff;
+  border:none; transition:box-shadow 0.15s;}
+.em-mark:hover{box-shadow:0 2px 10px rgba(0,0,0,0.12);}
+.em-mark img{display:block; height:66px; width:auto;}
+.em-mark{position:relative; cursor:zoom-in;}
+.em-mark::after{content:"Click to zoom"; position:absolute; left:50%; top:calc(100% + 6px); transform:translateX(-50%); font:12px/1.4 "IBM Plex Sans",-apple-system,sans-serif; color:#fff; background:rgba(27,31,35,0.88); padding:3px 9px; border-radius:4px; white-space:nowrap; opacity:0; pointer-events:none; transition:opacity 0.15s; z-index:30;}
+.em-mark:hover::after{opacity:1;}
+.em-mark:focus-visible::after{opacity:1;}
+.em-zoom{position:fixed; top:0; right:0; bottom:0; left:0; z-index:1000; display:none; flex-direction:column; align-items:center; justify-content:center; gap:16px; margin:0; padding:24px; background:rgba(251,251,250,0.97); cursor:zoom-out;}
+.em-zoom.open{display:flex;}
+.em-zoom img{max-width:min(1600px, 94vw); max-height:78vh; width:auto; height:auto; background:#fff; border:none; box-shadow:0 6px 30px rgba(0,0,0,0.12);}
+.em-zoom figcaption{font-size:1.05em; color:#55555a;}
+@media (max-width:1180px){
+  .em-header-inner{grid-template-columns:1fr auto;}
+  .em-mark{grid-column:1 / -1; grid-row:1;}
+}
+.em-logos{justify-self:end; display:flex; align-items:center; gap:22px;}
+.em-logos > span{line-height:0; border:none; text-decoration:none;}
+.em-logos img{display:block; width:auto;}
+.em-logos .logo-fair{height:16px;}
+.em-logos .logo-enpc{height:50px;}
+.em-logos > span + span{padding-left:22px; border-left:1px solid #e2e4e8;}
+.em-header button.em-copy{background:#fff;color:#1f77b4;border:1px solid #1f77b4;border-radius:6px;cursor:pointer;margin-top:0}
+</style>
+<style id="emCodeStyle">
+  .em-code-pop{width:auto; white-space:nowrap;}
+  .em-nav .em-code-pop a.em-code-link{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace; font-size:13px; color:#1f77b4;}
+  /* phones: the pop-up spans the screen and its sentence wraps; the faiss path stays on one line */
+  @media (max-width: 600px){
+    .em-nav .em-code-pop{left:8px; right:8px; width:auto; white-space:normal;}
+    .em-nav .em-code-pop a.em-code-link{white-space:nowrap;}
+  }
+</style>
+<link rel="stylesheet" href="assets/mobile-header.css">
+<script defer src="assets/mobile-header.js"></script>
 </head>
 <body>
+<header class="em-header">
+  <div class="em-header-inner">
+    <div class="em-left">
+      <a class="em-name" href="https://swannbessa.github.io/">Swann Bessa</a>
+      <nav class="em-nav">
+        <a href="./">Blog post</a>
+        <a href="playground.html">Playground</a>
+        <a href="video.html">Video</a>
+        <details class="em-paper">
+          <summary>Paper</summary>
+          <div class="em-paper-pop">
+            <div class="em-paper-arxiv">On arXiv: <a class="em-arxiv-link" href="https://arxiv.org/abs/2611.09501" target="_blank" rel="noopener">arxiv.org/abs/2611.09501</a></div>
+            <pre class="em-cite" id="emCite">@misc{bessa2026emeansoutperformingkmeansin,
+      title={e-means: outperforming k-means (in one-tenth the epochs)}, 
+      author={Swann Bessa and Pierre-Emmanuel Mazar&eacute; and Gergely Szilvasy and Hugo Touvron and David Picard and Matthijs Douze and Herv&eacute; J&eacute;gou},
+      year={2026},
+      eprint={2611.09501},
+      archivePrefix={arXiv},
+      primaryClass={cs.LG},
+      url={https://arxiv.org/abs/2611.09501}, 
+}</pre>
+            <button type="button" class="secondary em-copy" id="emCopy">Copy citation</button><button type="button" class="secondary em-copy em-arxiv-btn" onclick="window.open('https://arxiv.org/abs/2611.09501', '_blank', 'noopener')">Open on arXiv</button>
+          </div>
+        </details>
+        <details class="em-paper em-code">
+          <summary>Code</summary>
+          <div class="em-paper-pop em-code-pop">
+            e-means is available in faiss : <a class="em-code-link" href="https://github.com/facebookresearch/faiss/tree/main/contrib/e_means" target="_blank" rel="noopener">faiss/contrib/e_means</a>
+          </div>
+        </details>
+        <a href="https://x.com/swann_bessa/status/2120200714630594911" target="_blank" rel="noopener">Release</a>
+        <span class="em-nav-break" aria-hidden="true"></span>
+        <a href="balanced.html">Balanced</a>
+        <a href="balanced-playground.html" class="active">Balanced playground</a>
+      </nav>
+    </div>
+    <a class="em-mark" href="assets/emeans-wordmark.png?v=silk320" aria-label="Zoom into the e-means logo"><img src="assets/emeans-wordmark.png?v=silk320" alt="e-means"></a>
+    <div class="em-logos">
+      <span><img class="logo-fair" src="assets/meta-fair-logo.png" alt="Meta FAIR"></span>
+      <span><img class="logo-enpc" src="assets/enpc-logo.png" alt="École nationale des ponts et chaussées"></span>
+    </div>
+  </div>
+</header>
+
 <div class="wide">
-<header>
+<header class="bp-hero">
   <h1>e-means-balanced vs Lloyd k-means, in 2-D</h1>
   <p>Compare e-means-balanced with Lloyd k-means on 2-D synthetic distributions</p>
   <p class="toplinks"><a href="balanced.html">&larr; e-means-balanced blog post</a> &middot; <a href="index.html">e-means</a> &middot; <a href="https://arxiv.org/abs/2611.09501" target="_blank" rel="noopener">Paper</a></p>
@@ -65,9 +174,10 @@
 <summary><span class="chev" aria-hidden="true"></span>Click here for additional info</summary>
 <div class="more-box"><div id="runinfo" class="run-info"></div></div>
 </details>
-<div class="tip-box" role="note"><span class="tip-icon" aria-hidden="true">&#128161;</span><div><b>Tip.</b> If a configuration
-fails, the algorithm probably did not have time to converge. Try a lower batch size <i>B</i>, which allows more
-iterations, or a higher bias rate <i>u</i>.</div></div>
+<details class="more-info tip-info">
+<summary><span class="chev" aria-hidden="true"></span>&#128161; Tip if a run does not balance</summary>
+<div class="more-box tip-text">The run probably did not have time to converge: try a lower batch size <i>B</i>, which allows more iterations, or a higher bias rate <i>u</i>.</div>
+</details>
 <div class="status" id="status"></div>
 
 </div>
@@ -256,5 +366,40 @@ if(m==="resume"){setPlaying(true);return;}
 if(m!=="train")return;trainAt=performance.now();try{startNewRun();}catch(err){console.error(err);starting=false;setStatus("Could not start: "+err.message,true);updateMainBtn();}});scrub.addEventListener("input",()=>{const r=cur;if(!r)return;setPlaying(false);const v=parseFloat(scrub.value);playhead=Math.min(v,r.frontier);if(v>r.frontier)scrub.value=String(r.frontier);updateMainBtn();requestRender();});$("playSpeed").addEventListener("input",e=>{playSpeed=parseFloat(e.target.value);$("playSpeedVal").textContent=(Math.round(playSpeed*100)/100)+"×";});$("cellsMode").addEventListener("change",e=>{cellsMode=e.target.value;if(cur){cur.redraw=true;cur.shownVer=-1;requestRender();}});$("showBias").addEventListener("change",e=>{showBias=e.target.checked;if(cur){cur.redraw=true;cur.shownVer=-1;requestRender();}});function showHint(){const d=DISTS.find(x=>x.key===distSel.value);}
 distSel.addEventListener("change",()=>{const d=DISTS.find(x=>x.key===distSel.value);$("k").value=String(d.k);showHint();updateMainBtn();});for(const id of["k","n","seed","tpass","ppass","ubias","bsize"]){$(id).addEventListener("input",updateMainBtn);$(id).addEventListener("change",updateMainBtn);}
 distSel.value=DISTS[0].key;$("k").value=String(DISTS[0].k);showHint();updateMainBtn();window.__playerState=()=>{const r=cur,L=r&&r.lf.length?r.lf[r.lf.length-1]:null,O=r&&r.of.length?r.of[r.of.length-1]:null;return JSON.stringify({mode:mainMode(),playing,playhead,frontier:r?r.frontier:0,done:!!(r&&r.done),lloyd:L&&{mse:L.mse,imb:L.imb,empty:L.empty},ours:O&&{mse:O.mse,mseNear:O.mseNear,imb:O.imb,empty:O.empty},result:$("result").innerText,status:$("status").innerText});};</script>
+<script>
+document.addEventListener("pointerdown", e => {
+  if (e.pointerType === "mouse") return;
+  for (const p of document.querySelectorAll(".em-paper[open]")) if (!p.contains(e.target)) p.open = false;
+});
+document.getElementById("emCopy").addEventListener("click", () => {
+  const btn = document.getElementById("emCopy");
+  if (!navigator.clipboard) { btn.textContent = "Select the text to copy"; return; }
+  navigator.clipboard.writeText(document.getElementById("emCite").textContent).then(
+    () => { btn.textContent = "Copied"; setTimeout(() => { btn.textContent = "Copy citation"; }, 1500); },
+    () => { btn.textContent = "Select the text to copy"; });
+});
+</script>
+<script id="emCodeScript">
+(function () {
+  var code = document.querySelector(".em-code"), paper = document.querySelector(".em-paper:not(.em-code)");
+  if (!code) return;
+  document.addEventListener("click", function (e) { if (code.open && !code.contains(e.target)) code.open = false; });
+  code.addEventListener("toggle", function () { if (code.open && paper) paper.open = false; });
+  if (paper) paper.addEventListener("toggle", function () { if (paper.open) code.open = false; });
+})();
+</script>
+<figure class="em-zoom" id="emZoom" role="dialog" aria-label="e-means logo, enlarged">
+  <img src="assets/emeans-wordmark.png?v=silk320" alt="e-means, clustered by e-means">
+  <figcaption>e-means, clustered by e-means: Visualization of the Voronoi cells</figcaption>
+</figure>
+<script>
+(function () {
+  var mark = document.querySelector(".em-mark"), zoom = document.getElementById("emZoom");
+  if (!mark || !zoom) return;
+  mark.addEventListener("click", function (e) { e.preventDefault(); zoom.classList.add("open"); });
+  zoom.addEventListener("click", function () { zoom.classList.remove("open"); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") zoom.classList.remove("open"); });
+})();
+</script>
 </body>
 </html>
